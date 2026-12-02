@@ -82,7 +82,7 @@ export default function TransparencyLandingPage() {
                   </div>
                 </Link>
 
-                {/* Sangguniang Bayan Resolutions */}
+                {/* SB Resolutions and Ordinances */}
                 <Link
                   href="/transparency/sangguniang-bayan-resolutions"
                   className="group flex flex-col justify-between p-6 sm:p-8 rounded-xs bg-white border border-gray-200/80 hover:border-burgundy-700 hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy-700"
@@ -96,15 +96,15 @@ export default function TransparencyLandingPage() {
                         Legislative Issuances
                       </span>
                       <h2 className="text-xl sm:text-2xl font-bold text-gov-charcoal group-hover:text-burgundy-800 transition-colors">
-                        Sangguniang Bayan Resolutions
+                        SB Resolutions and Ordinances
                       </h2>
                       <p className="text-xs sm:text-sm text-gov-muted mt-2 leading-relaxed">
-                        Official legislative resolutions enacted and published by the Sangguniang Bayan of the Municipality of San Felipe, Zambales.
+                        Official legislative resolutions and ordinances enacted and published by the Sangguniang Bayan of the Municipality of San Felipe, Zambales.
                       </p>
                     </div>
                   </div>
                   <div className="pt-6 mt-6 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-burgundy-800 group-hover:text-burgundy-900">
-                    <span>View Sangguniang Bayan Resolutions</span>
+                    <span>View SB Resolutions and Ordinances</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
                   </div>
                 </Link>

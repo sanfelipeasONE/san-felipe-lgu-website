@@ -40,7 +40,7 @@ export default async function NewSbResolutionPage() {
         breadcrumbs={[
           { label: "Transparency" },
           {
-            label: "Sangguniang Bayan Resolutions",
+            label: "SB Resolutions and Ordinances",
             href: "/admin/transparency/sangguniang-bayan-resolutions",
           },
           { label: "New Resolution" },

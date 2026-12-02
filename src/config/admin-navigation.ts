@@ -172,11 +172,11 @@ export const ADMIN_NAV_CONFIG: AdminNavSection[] = [
       },
       {
         id: "transparency-sb-resolutions",
-        label: "Sangguniang Bayan Resolutions",
+        label: "SB Resolutions and Ordinances",
         href: "/admin/transparency/sangguniang-bayan-resolutions",
         icon: FileText,
         section: "transparency",
-        description: "Official Sangguniang Bayan resolutions, adoption metadata, and public PDF issuances",
+        description: "Official Sangguniang Bayan resolutions and ordinances, adoption metadata, and public PDF issuances",
         requiredPermission: "sb_resolutions.view",
         allowSystemScope: true,
         isImplemented: true,

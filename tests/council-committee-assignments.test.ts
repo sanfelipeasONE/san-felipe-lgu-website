@@ -50,8 +50,8 @@ function runCouncilCommitteeAssignmentTests() {
       { id: "sb-member-2", name: "HON. RONALD JETRO L. DE JESUS", order: 4 },
       { id: "sb-member-3", name: "HON. SIR ALFRED A. ABILLE", order: 5 },
       { id: "sb-member-4", name: "HON. ROSELYN MANGLICMOT", order: 6 },
-      { id: "sb-member-5", name: "HON. REX DANIEL A. ASUTILLA", order: 7 },
-      { id: "sb-member-6", name: "HON. RAMIL T. ABLIAN", order: 8 },
+      { id: "sb-member-5", name: "HON. RAMIL T. ABLIAN", order: 7 },
+      { id: "sb-member-6", name: "HON. REX DANIEL A. ASUTILLA", order: 8 },
       { id: "sb-member-7", name: "HON. RAY A. FRONDARINA", order: 9 },
       { id: "sb-member-8", name: "HON. GARY MICHAEL P. FARIÑAS", order: 10 },
     ];
@@ -111,9 +111,9 @@ function runCouncilCommitteeAssignmentTests() {
     ]);
   });
 
-  test("Rex Daniel A. Asutilla assigned exactly 3 committees as Chairman", () => {
-    const member = legislative.regularMembers.find((m) => m.id === "sb-member-5");
-    assert(member, "sb-member-5 must exist");
+  test("Rex Daniel A. Asutilla assigned exactly 3 committees as Chairman (No. 6)", () => {
+    const member = legislative.regularMembers.find((m) => m.id === "sb-member-6");
+    assert(member, "sb-member-6 must exist");
     assert.strictEqual(member.committeeAssignments?.length, 3);
     assert.deepStrictEqual(member.committeeAssignments, [
       { name: "Committee on Justice and Human Rights", designation: "Chairman" },
@@ -122,20 +122,19 @@ function runCouncilCommitteeAssignmentTests() {
     ]);
   });
 
-  test("Iver-son G. Alcantara assigned exactly 3 committees (2 Chairman, 1 Vice-Chairman)", () => {
+  test("Iver-son G. Alcantara assigned exactly 2 committees as Chairman (Vice-Chairman removed)", () => {
     const member = legislative.exOfficioMembers.find((m) => m.id === "ex-officio-skf");
     assert(member, "ex-officio-skf must exist");
-    assert.strictEqual(member.committeeAssignments?.length, 3);
+    assert.strictEqual(member.committeeAssignments?.length, 2);
     assert.deepStrictEqual(member.committeeAssignments, [
       { name: "Committee on Youth and Development", designation: "Chairman" },
       { name: "Committee on Education and Culture", designation: "Chairman" },
-      { name: "Committee on Indigenous Folks", designation: "Vice-Chairman" },
     ]);
   });
 
-  test("Ramil T. Ablian assigned exactly 3 committees as Chairman", () => {
-    const member = legislative.regularMembers.find((m) => m.id === "sb-member-6");
-    assert(member, "sb-member-6 must exist");
+  test("Ramil T. Ablian assigned exactly 3 committees as Chairman (No. 5)", () => {
+    const member = legislative.regularMembers.find((m) => m.id === "sb-member-5");
+    assert(member, "sb-member-5 must exist");
     assert.strictEqual(member.committeeAssignments?.length, 3);
     assert.deepStrictEqual(member.committeeAssignments, [
       { name: "Committee on Environmental Protection", designation: "Chairman" },
@@ -230,11 +229,11 @@ function runCouncilCommitteeAssignmentTests() {
       });
     });
 
-    assert.strictEqual(allAssignments.length, 29, `Expected exactly 29 committee assignments, got ${allAssignments.length}`);
+    assert.strictEqual(allAssignments.length, 28, `Expected exactly 28 committee assignments, got ${allAssignments.length}`);
 
-    // Verify all 29 committee names are unique
+    // Verify all 28 committee names are unique
     const uniqueNames = new Set(allAssignments.map((a) => a.committee.name));
-    assert.strictEqual(uniqueNames.size, 29, `Expected 29 unique committee names, got ${uniqueNames.size}`);
+    assert.strictEqual(uniqueNames.size, 28, `Expected 28 unique committee names, got ${uniqueNames.size}`);
 
     // Verify designations strictly match "Chairman" or "Vice-Chairman"
     allAssignments.forEach((a) => {
@@ -244,11 +243,9 @@ function runCouncilCommitteeAssignmentTests() {
       );
     });
 
-    // Verify exact count of Vice-Chairman vs Chairman
+    // Verify Vice-Chairman designation has been removed from HON. IVER-SON G. ALCANTARA
     const viceChairmen = allAssignments.filter((a) => a.committee.designation === "Vice-Chairman");
-    assert.strictEqual(viceChairmen.length, 1, "Only 1 committee has a Vice-Chairman designation (Indigenous Folks)");
-    assert.strictEqual(viceChairmen[0].committee.name, "Committee on Indigenous Folks");
-    assert.strictEqual(viceChairmen[0].officialName, "HON. IVER-SON G. ALCANTARA");
+    assert.strictEqual(viceChairmen.length, 0, "Zero Vice-Chairman designations remain after removal from Hon. Iver-son G. Alcantara");
 
     const chairmen = allAssignments.filter((a) => a.committee.designation === "Chairman");
     assert.strictEqual(chairmen.length, 28, "28 committees have Chairman designation");

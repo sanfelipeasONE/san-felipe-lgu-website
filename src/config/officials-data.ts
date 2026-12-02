@@ -259,41 +259,6 @@ export const MUNICIPAL_OFFICIALS_DATA: {
       },
       {
         id: "sb-member-5",
-        slug: "rex-daniel-asutilla",
-        name: "HON. REX DANIEL A. ASUTILLA",
-        position: "Sangguniang Bayan Member",
-        seat: "SB Councilor",
-        branch: "legislative",
-        office: "Office of the Sangguniang Bayan",
-        committeeAssignments: [
-          {
-            name: "Committee on Justice and Human Rights",
-            designation: "Chairman",
-          },
-          {
-            name: "Committee on Trade, Commerce and Industry and Tourism",
-            designation: "Chairman",
-          },
-          {
-            name: "Committee on Housing and Land Utilization",
-            designation: "Chairman",
-          },
-        ],
-        portrait: {
-          src: "/images/Hon. Rex Daniel A. Asutilla-5.jpg",
-          alt: "Hon. Rex Daniel A. Asutilla, Sangguniang Bayan Member",
-          provenance: ASSET_PROVENANCE.VERIFIED_CLIENT_ASSET,
-        },
-        administration: "2025–2028",
-        isNameVerified: true,
-        isPositionVerified: true,
-        isPortraitVerified: true,
-        isCommitteeVerified: true,
-        term: "2025–2028",
-        order: 7,
-      },
-      {
-        id: "sb-member-6",
         slug: "ramil-ablian",
         name: "HON. RAMIL T. ABLIAN",
         position: "Sangguniang Bayan Member",
@@ -317,6 +282,41 @@ export const MUNICIPAL_OFFICIALS_DATA: {
         portrait: {
           src: "/images/Hon. Ramil T. Ablian-6.jpg",
           alt: "Hon. Ramil T. Ablian, Sangguniang Bayan Member",
+          provenance: ASSET_PROVENANCE.VERIFIED_CLIENT_ASSET,
+        },
+        administration: "2025–2028",
+        isNameVerified: true,
+        isPositionVerified: true,
+        isPortraitVerified: true,
+        isCommitteeVerified: true,
+        term: "2025–2028",
+        order: 7,
+      },
+      {
+        id: "sb-member-6",
+        slug: "rex-daniel-asutilla",
+        name: "HON. REX DANIEL A. ASUTILLA",
+        position: "Sangguniang Bayan Member",
+        seat: "SB Councilor",
+        branch: "legislative",
+        office: "Office of the Sangguniang Bayan",
+        committeeAssignments: [
+          {
+            name: "Committee on Justice and Human Rights",
+            designation: "Chairman",
+          },
+          {
+            name: "Committee on Trade, Commerce and Industry and Tourism",
+            designation: "Chairman",
+          },
+          {
+            name: "Committee on Housing and Land Utilization",
+            designation: "Chairman",
+          },
+        ],
+        portrait: {
+          src: "/images/Hon. Rex Daniel A. Asutilla-5.jpg",
+          alt: "Hon. Rex Daniel A. Asutilla, Sangguniang Bayan Member",
           provenance: ASSET_PROVENANCE.VERIFIED_CLIENT_ASSET,
         },
         administration: "2025–2028",
@@ -443,10 +443,6 @@ export const MUNICIPAL_OFFICIALS_DATA: {
           {
             name: "Committee on Education and Culture",
             designation: "Chairman",
-          },
-          {
-            name: "Committee on Indigenous Folks",
-            designation: "Vice-Chairman",
           },
         ],
         portrait: {

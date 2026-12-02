@@ -18,10 +18,10 @@ export function OrganizationalTree() {
     >
       <Container>
         {/* ========================================================
-            1. MAYOR (HON. ENGR. REINHARD "HART" E. JERESANO)
+            1. MAYOR (HON. REINHARD E. JERESANO) — Largest Tier
             ======================================================== */}
         <div className="flex flex-col items-center">
-          <div className="w-full max-w-xl">
+          <div className="w-full max-w-3xl">
             <ExecutiveOfficialCard official={executive.mayor} isMayor />
           </div>
 
@@ -39,10 +39,10 @@ export function OrganizationalTree() {
         </div>
 
         {/* ========================================================
-            2. VICE MAYOR (HON. MARY ANN R. QUIBA)
+            2. VICE MAYOR (HON. MARY ANN R. QUIBA) — Second Tier
             ======================================================== */}
         <div className="flex flex-col items-center">
-          <div className="w-full max-w-xl">
+          <div className="w-full max-w-2xl">
             <ExecutiveOfficialCard official={legislative.viceMayor} />
           </div>
 
@@ -112,21 +112,15 @@ export function OrganizationalTree() {
             Sectoral representatives serving as ex-officio members of the Sangguniang Bayan.
           </p>
 
-          {/* Ex-Officio Cards: Row 1 (LNB & SK Federation), Row 2 (IPMR centered) */}
-          <div className="flex flex-col gap-6 max-w-3xl w-full mx-auto">
-            {/* Row 1: LNB President & SK Federation President */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-              {legislative.exOfficioMembers.slice(0, 2).map((exOfficio) => (
-                <ExOfficioCard key={exOfficio.id} official={exOfficio} />
-              ))}
-            </div>
-
-            {/* Row 2: IPMR centered below on desktop, stacked on mobile */}
-            {legislative.exOfficioMembers[2] && (
-              <div className="w-full md:w-[calc(50%-0.75rem)] md:mx-auto">
-                <ExOfficioCard official={legislative.exOfficioMembers[2]} />
-              </div>
-            )}
+          {/* Ex-Officio Cards: Centered row matching exact regular Councilor card width & visual size */}
+          <div className="flex flex-wrap justify-center gap-6 max-w-6xl w-full mx-auto">
+            {legislative.exOfficioMembers.map((exOfficio) => (
+              <ExOfficioCard
+                key={exOfficio.id}
+                official={exOfficio}
+                className="w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)]"
+              />
+            ))}
           </div>
         </div>
       </Container>

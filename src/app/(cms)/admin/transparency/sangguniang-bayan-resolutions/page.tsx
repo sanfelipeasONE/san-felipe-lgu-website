@@ -18,9 +18,9 @@ import type { ResolutionStatus } from "@prisma/client";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Sangguniang Bayan Resolutions | San Felipe LGU CMS",
+  title: "SB Resolutions and Ordinances | San Felipe LGU CMS",
   description:
-    "Manage official Sangguniang Bayan resolutions, adoption metadata, and public PDF issuances.",
+    "Manage official Sangguniang Bayan resolutions and ordinances, adoption metadata, and public PDF issuances.",
 };
 
 interface SbResolutionsPageProps {
@@ -75,11 +75,11 @@ export default async function AdminSbResolutionsListPage({
   return (
     <div className="flex-1 flex flex-col min-w-0 bg-slate-50">
       <AdminPageHeader
-        title="Sangguniang Bayan Resolutions"
-        description="Manage official resolutions adopted by the Sangguniang Bayan of San Felipe, Zambales."
+        title="SB Resolutions and Ordinances"
+        description="Manage official resolutions and ordinances adopted by the Sangguniang Bayan of San Felipe, Zambales."
         breadcrumbs={[
           { label: "Transparency" },
-          { label: "Sangguniang Bayan Resolutions" },
+          { label: "SB Resolutions and Ordinances" },
         ]}
         actions={
           canCreate ? (

@@ -51,14 +51,23 @@ function runPhase29Tests() {
     );
   });
 
-  test("ExOfficioCard uses aspect-3/4 without hardcoded height", () => {
+  test("ExOfficioCard uses full-width aspect-3/4 matching CouncilorCard dimensions", () => {
+    const exOfficioMatch = officialCardCode.match(/export function ExOfficioCard[\s\S]*?export function OfficialCard/);
+    assert(exOfficioMatch, "ExOfficioCard definition must exist");
     assert(
-      officialCardCode.includes("w-24 sm:w-28 aspect-3/4"),
-      "ExOfficioCard must use responsive width with aspect-3/4"
+      exOfficioMatch[0].includes("w-full aspect-3/4"),
+      "ExOfficioCard must use full-width aspect-3/4 matching CouncilorCard"
     );
     assert(
       !officialCardCode.includes("h-28 sm:h-32"),
       "Hardcoded height (h-28, sm:h-32) must be removed from ExOfficioCard portrait container"
+    );
+  });
+
+  test("ExecutiveOfficialCard gives Mayor larger visual prominence than Vice Mayor", () => {
+    assert(
+      officialCardCode.includes("w-44 sm:w-52") && officialCardCode.includes("w-36 sm:w-44"),
+      "Mayor portrait (w-44 sm:w-52) must be visibly larger than Vice Mayor portrait (w-36 sm:w-44)"
     );
   });
 
@@ -129,8 +138,8 @@ function runPhase29Tests() {
       "HON. RONALD JETRO L. DE JESUS",
       "HON. SIR ALFRED A. ABILLE",
       "HON. ROSELYN MANGLICMOT",
-      "HON. REX DANIEL A. ASUTILLA",
       "HON. RAMIL T. ABLIAN",
+      "HON. REX DANIEL A. ASUTILLA",
       "HON. RAY A. FRONDARINA",
       "HON. GARY MICHAEL P. FARIÑAS",
     ];

@@ -17,9 +17,9 @@ import { getPublishedResolutions } from "@/server/resolutions/service";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Sangguniang Bayan Resolutions | Municipality of San Felipe",
+  title: "SB Resolutions and Ordinances | Municipality of San Felipe",
   description:
-    "Official Sangguniang Bayan Resolutions enacted and published by the Municipal Government of San Felipe, Zambales.",
+    "Official SB Resolutions and Ordinances enacted and published by the Municipal Government of San Felipe, Zambales.",
 };
 
 interface PublicSbResolutionsPageProps {
@@ -55,11 +55,11 @@ export default async function PublicSangguniangBayanResolutionsPage({
     <div>
       <PageHeader
         eyebrow="TRANSPARENCY & ACCOUNTABILITY"
-        title="Sangguniang Bayan Resolutions"
-        description="Official legislative resolutions enacted by the Sangguniang Bayan of the Municipality of San Felipe, Zambales."
+        title="SB Resolutions and Ordinances"
+        description="Official legislative resolutions and ordinances enacted by the Sangguniang Bayan of the Municipality of San Felipe, Zambales."
         breadcrumbs={[
           { label: "Transparency", href: "/transparency" },
-          { label: "Sangguniang Bayan Resolutions" },
+          { label: "SB Resolutions and Ordinances" },
         ]}
       />
 
@@ -88,7 +88,7 @@ export default async function PublicSangguniangBayanResolutionsPage({
                         name="search"
                         defaultValue={search ?? ""}
                         placeholder="Search by resolution number, title, or keyword..."
-                        aria-label="Search Sangguniang Bayan Resolutions"
+                        aria-label="Search SB Resolutions and Ordinances"
                         className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xs focus:outline-hidden focus:ring-2 focus:ring-burgundy-700/20 focus:border-burgundy-700"
                       />
                     </div>
@@ -158,8 +158,8 @@ export default async function PublicSangguniangBayanResolutionsPage({
                     </span>
                     <h2 className="text-xl sm:text-2xl font-bold text-gov-charcoal mt-3">
                       {activeYear || search
-                        ? "No published resolutions match your selected filter."
-                        : "No Sangguniang Bayan Resolutions are currently published."}
+                        ? "No published resolutions or ordinances match your selected filter."
+                        : "No SB Resolutions and Ordinances are currently published."}
                     </h2>
                     <div
                       className="w-10 h-0.5 bg-gold-500 mx-auto mt-3 mb-3"
@@ -168,7 +168,7 @@ export default async function PublicSangguniangBayanResolutionsPage({
                   </div>
 
                   <p className="text-sm text-gov-muted max-w-xl mx-auto leading-relaxed">
-                    Official Sangguniang Bayan Resolutions adopted by the Municipality of San Felipe will appear here upon publication.
+                    Official SB Resolutions and Ordinances adopted by the Municipality of San Felipe will appear here upon publication.
                   </p>
 
                   <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-center gap-4 text-xs text-slate-500">

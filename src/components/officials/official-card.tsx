@@ -75,49 +75,75 @@ export function ExecutiveOfficialCard({
   return (
     <article
       className={cn(
-        "bg-white border border-gray-200 rounded-xs shadow-xs flex flex-col sm:flex-row gap-5 p-5 sm:p-6 items-center sm:items-start text-center sm:text-left",
+        "bg-white border border-gray-200 rounded-xs flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left",
+        isMayor
+          ? "gap-5 sm:gap-7 p-6 sm:p-8 shadow-sm border-gold-500/40"
+          : "gap-5 sm:gap-6 p-5 sm:p-7 shadow-xs",
         EXECUTIVE_CARD_INTERACTION,
         className
       )}
     >
       {/* Top Burgundy Accent Bar */}
       <div
-        className="absolute top-0 left-0 right-0 h-1 bg-burgundy-900 group-hover:bg-burgundy-700 transition-colors duration-200"
+        className={cn(
+          "absolute top-0 left-0 right-0 bg-burgundy-900 group-hover:bg-burgundy-700 transition-colors duration-200",
+          isMayor ? "h-1.5" : "h-1"
+        )}
         aria-hidden="true"
       />
 
       {/* Portrait Container */}
       <div
         className={cn(
-          "relative w-32 sm:w-36 aspect-3/4 shrink-0 overflow-hidden rounded-xs bg-slate-100 shadow-2xs mt-1",
+          "relative aspect-3/4 shrink-0 overflow-hidden rounded-xs bg-slate-100 mt-1",
           isMayor
-            ? "border-2 border-gold-500/80"
-            : "border border-gray-200"
+            ? "w-44 sm:w-52 border-2 border-gold-500/80 shadow-xs"
+            : "w-36 sm:w-44 border border-gray-200 shadow-2xs"
         )}
       >
         <Image
           src={official.portrait.src}
           alt={official.portrait.alt}
           fill
-          sizes="(max-width: 640px) 128px, 144px"
+          sizes={
+            isMayor
+              ? "(max-width: 640px) 176px, 208px"
+              : "(max-width: 640px) 144px, 176px"
+          }
           className={cn("w-full h-full object-cover object-top", PORTRAIT_ZOOM_EXECUTIVE)}
           priority
         />
       </div>
 
       {/* Official Information */}
-      <div className="flex-1 space-y-1.5 flex flex-col justify-center mt-1">
+      <div className="flex-1 space-y-2 flex flex-col justify-center mt-1 min-w-0">
         {official.eyebrow && (
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-burgundy-700 block">
+          <span
+            className={cn(
+              "font-bold uppercase tracking-wider text-burgundy-700 block",
+              isMayor ? "text-[11px] sm:text-xs" : "text-[10px] sm:text-[11px]"
+            )}
+          >
             {official.eyebrow}
           </span>
         )}
 
-        <h3 className={cn("text-base sm:text-lg font-black text-gov-charcoal uppercase leading-snug tracking-tight", OFFICIAL_NAME_HOVER)}>
+        <h3
+          className={cn(
+            "font-black text-gov-charcoal uppercase leading-snug tracking-tight",
+            isMayor ? "text-lg sm:text-2xl" : "text-base sm:text-xl",
+            OFFICIAL_NAME_HOVER
+          )}
+        >
           {official.name}
         </h3>
 
-        <p className="text-xs sm:text-[13px] font-bold text-burgundy-800">
+        <p
+          className={cn(
+            "font-bold text-burgundy-800",
+            isMayor ? "text-sm sm:text-base" : "text-xs sm:text-sm"
+          )}
+        >
           {official.position}
         </p>
 
@@ -245,8 +271,8 @@ export function CouncilorCard({
 }
 
 /**
- * Ex-Officio Member Card (LNB & SK Federation)
- * Clean horizontal layout matching approved design without dummy text.
+ * Ex-Officio Member Card (LNB, SK Federation, IPMR)
+ * Matches the exact vertical card structure and dimensions of CouncilorCard.
  */
 export function ExOfficioCard({
   official,
@@ -258,7 +284,7 @@ export function ExOfficioCard({
   return (
     <article
       className={cn(
-        "bg-white border border-gray-200 rounded-xs p-4 sm:p-5 shadow-2xs flex flex-row gap-4 items-start text-left",
+        "bg-white border border-gray-200 rounded-xs shadow-2xs flex flex-col justify-between text-left",
         EX_OFFICIO_CARD_INTERACTION,
         className
       )}
@@ -266,75 +292,77 @@ export function ExOfficioCard({
       {/* Expanding Top Burgundy Accent */}
       <CardTopAccent />
 
-      {/* Portrait Container */}
-      <div className="relative w-24 sm:w-28 aspect-3/4 shrink-0 overflow-hidden rounded-xs border border-gray-200 bg-slate-100 shadow-2xs">
-        <Image
-          src={official.portrait.src}
-          alt={official.portrait.alt}
-          fill
-          sizes="(max-width: 640px) 96px, 112px"
-          className={cn("w-full h-full object-cover object-top", PORTRAIT_ZOOM_EX_OFFICIO)}
-        />
-      </div>
+      <div>
+        {/* Full-Width Portrait Area matching CouncilorCard dimensions */}
+        <div className="relative w-full aspect-3/4 bg-slate-100 overflow-hidden border-b border-gray-200">
+          <Image
+            src={official.portrait.src}
+            alt={official.portrait.alt}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
+            className={cn("w-full h-full object-cover object-top", PORTRAIT_ZOOM_EX_OFFICIO)}
+          />
+        </div>
 
-      {/* Information */}
-      <div className="flex-1 space-y-1 min-w-0">
-        {official.eyebrow && (
-          <span className="text-[10px] font-bold uppercase tracking-wider text-burgundy-700 block truncate">
-            {official.eyebrow}
-          </span>
-        )}
-
-        <h3 className={cn("text-sm sm:text-base font-extrabold text-gov-charcoal uppercase leading-tight", OFFICIAL_NAME_HOVER)}>
-          {official.name}
-        </h3>
-
-        <p className="text-xs font-bold text-burgundy-800">
-          {official.position}
-        </p>
-
-        {official.secondaryInfo && (
-          <p className="text-xs text-slate-500">
-            {official.secondaryInfo}
-          </p>
-        )}
-
-        {official.committeeAssignments && official.committeeAssignments.length > 0 && (
-          <div className="pt-2 mt-2 border-t border-slate-100">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-              Committee Assignments
+        {/* Content Area matching CouncilorCard spacing */}
+        <div className="p-4 sm:p-5 space-y-1">
+          {official.eyebrow && (
+            <span className="text-[10px] font-bold uppercase tracking-wider text-burgundy-700 block">
+              {official.eyebrow}
             </span>
-            <ul className="space-y-1.5" aria-label="Committee Assignments">
-              {official.committeeAssignments.map((assignment, idx) => (
-                <li key={idx} className="flex items-start gap-1.5 text-[11px] leading-snug">
-                  <span
-                    className={cn(
-                      "inline-block w-1.5 h-1.5 rounded-full shrink-0 mt-1",
-                      assignment.designation === "Chairman"
-                        ? "bg-burgundy-700"
-                        : "bg-amber-600"
-                    )}
-                    aria-hidden="true"
-                  />
-                  <div className="text-slate-700 min-w-0">
+          )}
+
+          <h3 className={cn("text-sm sm:text-base font-extrabold text-gov-charcoal uppercase leading-tight", OFFICIAL_NAME_HOVER)}>
+            {official.name}
+          </h3>
+
+          <p className="text-xs font-semibold text-burgundy-800">
+            {official.position}
+          </p>
+
+          {official.secondaryInfo && (
+            <p className="text-xs text-slate-500">
+              {official.secondaryInfo}
+            </p>
+          )}
+
+          {official.committeeAssignments && official.committeeAssignments.length > 0 && (
+            <div className="pt-2.5 mt-2.5 border-t border-slate-100">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1.5">
+                Committee Assignments
+              </span>
+              <ul className="space-y-1.5" aria-label="Committee Assignments">
+                {official.committeeAssignments.map((assignment, idx) => (
+                  <li key={idx} className="flex items-start gap-1.5 text-[11px] leading-snug">
                     <span
                       className={cn(
-                        "font-bold",
+                        "inline-block w-1.5 h-1.5 rounded-full shrink-0 mt-1",
                         assignment.designation === "Chairman"
-                          ? "text-burgundy-900"
-                          : "text-amber-800"
+                          ? "bg-burgundy-700"
+                          : "bg-amber-600"
                       )}
-                    >
-                      {assignment.designation}
-                    </span>
-                    <span className="text-slate-400 font-normal"> — </span>
-                    <span className="text-slate-600 font-medium">{assignment.name}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+                      aria-hidden="true"
+                    />
+                    <div className="text-slate-700 min-w-0">
+                      <span
+                        className={cn(
+                          "font-bold",
+                          assignment.designation === "Chairman"
+                            ? "text-burgundy-900"
+                            : "text-amber-800"
+                        )}
+                      >
+                        {assignment.designation}
+                      </span>
+                      <span className="text-slate-400 font-normal"> — </span>
+                      <span className="text-slate-600 font-medium">{assignment.name}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );

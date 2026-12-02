@@ -139,7 +139,7 @@ export function SbResolutionsListTable({
           <div className="p-10 text-center space-y-2">
             <FileText className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-semibold text-slate-700">
-              No Sangguniang Bayan Resolutions found
+              No SB Resolutions and Ordinances found
             </p>
             <p className="text-xs text-slate-500">
               Create a new resolution draft or adjust your search and filter criteria.
