@@ -1,5 +1,15 @@
 import type { NextConfig } from "next";
 
+function getValidatedCloudinaryCloudName(rawValue?: string): string | null {
+  const trimmed = rawValue?.trim() ?? "";
+  return /^[a-zA-Z0-9_-]+$/.test(trimmed) ? trimmed : null;
+}
+
+const isProdAtConfigLoad = process.env.NODE_ENV === "production";
+const initialCloudName = getValidatedCloudinaryCloudName(
+  process.env.CLOUDINARY_CLOUD_NAME
+);
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -14,13 +24,23 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-        pathname: "/**",
-      },
-    ],
+    remotePatterns: initialCloudName
+      ? [
+          {
+            protocol: "https",
+            hostname: "res.cloudinary.com",
+            pathname: `/${initialCloudName}/**`,
+          },
+        ]
+      : isProdAtConfigLoad
+        ? []
+        : [
+            {
+              protocol: "https",
+              hostname: "res.cloudinary.com",
+              pathname: "/**",
+            },
+          ],
   },
   experimental: {
     serverActions: {
@@ -29,14 +49,25 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const isProd = process.env.NODE_ENV === "production";
+    const activeCloudName = getValidatedCloudinaryCloudName(
+      process.env.CLOUDINARY_CLOUD_NAME
+    );
+    const scriptSrc = isProd
+      ? "script-src 'self' 'unsafe-inline'"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+    const cloudinaryImgOrigin = activeCloudName
+      ? ` https://res.cloudinary.com/${activeCloudName}/`
+      : isProd
+        ? ""
+        : " https://res.cloudinary.com";
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      scriptSrc,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' blob: data: https://res.cloudinary.com https://*.tile.openstreetmap.org",
+      `img-src 'self' blob: data:${cloudinaryImgOrigin} https://*.tile.openstreetmap.org`,
       "font-src 'self' data:",
-      "connect-src 'self' https://res.cloudinary.com https://*.tile.openstreetmap.org",
-      "frame-src 'self' https://res.cloudinary.com",
+      "connect-src 'self' https://*.tile.openstreetmap.org",
+      "frame-src 'self'",
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",

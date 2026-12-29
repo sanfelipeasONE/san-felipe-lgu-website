@@ -24,9 +24,22 @@ export const AUTH_CONFIG = {
   sessionTtlMs: 8 * 60 * 60 * 1000,
 
   /**
-   * Maximum failed login attempts allowed before rate limit lockout.
+   * Maximum failed login attempts allowed per (IP + email) pair before rate limit lockout.
    */
   rateLimitMaxAttempts: 5,
+
+  /**
+   * Maximum failed login attempts allowed per IP across all accounts in a window.
+   * Mitigates credential stuffing / password spraying.
+   */
+  rateLimitIpMaxAttempts: 20,
+
+  /**
+   * Maximum failed login attempts allowed per email across all IPs in a window.
+   * High enough to prevent trivial single-attacker lockout DoS while still bounding
+   * distributed brute-force attempts against a single staff account.
+   */
+  rateLimitAccountMaxAttempts: 25,
 
   /**
    * Sliding rate-limiting window (15 minutes).

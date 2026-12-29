@@ -89,11 +89,15 @@ export async function updateUserAction(
       data: { id: updated.id },
     };
   } catch (error) {
-    if (error instanceof UserError) {
+    if (error instanceof UserError || error instanceof AuthError) {
       return { success: false, error: error.message, statusCode: error.statusCode };
     }
-    const message = error instanceof Error ? error.message : "Failed to update user account.";
-    return { success: false, error: message, statusCode: 500 };
+    console.error("Failed to update user account:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while updating the user account.",
+      statusCode: 500,
+    };
   }
 }
 
@@ -116,11 +120,15 @@ export async function setUserStatusAction(
       data: { id: updated.id, status: updated.status },
     };
   } catch (error) {
-    if (error instanceof UserError) {
+    if (error instanceof UserError || error instanceof AuthError) {
       return { success: false, error: error.message, statusCode: error.statusCode };
     }
-    const message = error instanceof Error ? error.message : "Failed to update account status.";
-    return { success: false, error: message, statusCode: 500 };
+    console.error("Failed to update account status:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while updating account status.",
+      statusCode: 500,
+    };
   }
 }
 
@@ -148,11 +156,15 @@ export async function resetUserPasswordAction(
     revalidatePath(`/admin/users/${id}/edit`);
     return { success: true, data: { success: true } };
   } catch (error) {
-    if (error instanceof UserError) {
+    if (error instanceof UserError || error instanceof AuthError) {
       return { success: false, error: error.message, statusCode: error.statusCode };
     }
-    const message = error instanceof Error ? error.message : "Failed to reset user password.";
-    return { success: false, error: message, statusCode: 500 };
+    console.error("Failed to reset user password:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while resetting the user password.",
+      statusCode: 500,
+    };
   }
 }
 
@@ -173,11 +185,15 @@ export async function deleteUserAction(
       data: { id: result.id, email: result.email },
     };
   } catch (error) {
-    if (error instanceof UserError) {
+    if (error instanceof UserError || error instanceof AuthError) {
       return { success: false, error: error.message, statusCode: error.statusCode };
     }
-    const message = error instanceof Error ? error.message : "Failed to delete user account.";
-    return { success: false, error: message, statusCode: 500 };
+    console.error("Failed to delete user account:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while deleting the user account.",
+      statusCode: 500,
+    };
   }
 }
 

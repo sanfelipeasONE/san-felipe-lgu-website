@@ -1,12 +1,19 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/server/db/client";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 import { verifyPassword } from "@/server/auth/password";
 import { createSession, revokeCurrentSession } from "@/server/auth/session";
-import { authRateLimiter } from "@/server/auth/rate-limit";
+import { AUTH_CONFIG } from "@/server/auth/config";
+import {
+  authRateLimiter,
+  checkPersistedLoginRateLimit,
+} from "@/server/auth/rate-limit";
+import {
+  validateRequestOrigin,
+  getClientContext,
+} from "@/server/auth/request-context";
 import { recordAuditEvent } from "@/server/audit/service";
 import { AUDIT_ACTIONS } from "@/server/audit/constants";
 
@@ -23,40 +30,6 @@ export interface LoginActionResult {
  */
 const TIMING_MITIGATION_HASH =
   "$argon2id$v=19$m=19456,t=2,p=1$c2FudGhlbGlwZWF1dGg$Z/E3Q8i9E+yYQh40h0rR6qg6wZ0l1k9uF7k0v6n2p8A";
-
-/**
- * Validates request origin against the Host header for state-changing POST actions.
- */
-async function validateRequestOrigin(): Promise<boolean> {
-  const headerList = await headers();
-  const origin = headerList.get("origin");
-  const host = headerList.get("host");
-
-  if (!origin || !host) {
-    // Non-browser or direct invocation without origin header allowed if server-action CSRF token is present
-    return true;
-  }
-
-  try {
-    const originUrl = new URL(origin);
-    return originUrl.host === host;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Extracts sanitized client network information for audit and rate-limiting.
- * Behind Nginx reverse proxy, x-real-ip is trusted as populated by the edge.
- */
-async function getClientContext(): Promise<{ ipAddress: string; userAgent: string }> {
-  const headerList = await headers();
-  const realIp = headerList.get("x-real-ip");
-  const forwardedFor = headerList.get("x-forwarded-for");
-  const ipAddress = realIp || (forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1");
-  const userAgent = headerList.get("user-agent") || "unknown";
-  return { ipAddress, userAgent };
-}
 
 /**
  * Server action processing municipal staff login submissions.
@@ -91,15 +64,28 @@ export async function authenticateStaff(
   const normalizedEmail = result.data.email.trim().toLowerCase();
   const rawPassword = result.data.password;
 
+  const pairKey = `pair:${ipAddress}:${normalizedEmail}`;
   const ipKey = `ip:${ipAddress}`;
   const idKey = `id:${normalizedEmail}`;
 
-  // 3. Rate Limit Check (by IP and by normalized email identifier)
-  const ipLimit = authRateLimiter.check(ipKey);
-  const idLimit = authRateLimiter.check(idKey);
+  // 3. Layered Rate Limit Check (in-memory + bounded DB-backed sliding window)
+  const pairLimit = authRateLimiter.check(pairKey, AUTH_CONFIG.rateLimitMaxAttempts);
+  const ipLimit = authRateLimiter.check(ipKey, AUTH_CONFIG.rateLimitIpMaxAttempts);
+  const idLimit = authRateLimiter.check(idKey, AUTH_CONFIG.rateLimitAccountMaxAttempts);
+  const persistedLimit = await checkPersistedLoginRateLimit(ipAddress, normalizedEmail);
 
-  if (!ipLimit.allowed || !idLimit.allowed) {
-    const retryAfter = Math.max(ipLimit.retryAfterSeconds, idLimit.retryAfterSeconds);
+  if (
+    !pairLimit.allowed ||
+    !ipLimit.allowed ||
+    !idLimit.allowed ||
+    !persistedLimit.allowed
+  ) {
+    const retryAfter = Math.max(
+      pairLimit.retryAfterSeconds,
+      ipLimit.retryAfterSeconds,
+      idLimit.retryAfterSeconds,
+      persistedLimit.retryAfterSeconds
+    );
     await recordAuditEvent({
       action: AUDIT_ACTIONS.AUTH_RATE_LIMITED,
       details: {
@@ -130,6 +116,7 @@ export async function authenticateStaff(
     // Consume equivalent Argon2id compute time to prevent user enumeration
     await verifyPassword(rawPassword, TIMING_MITIGATION_HASH);
 
+    authRateLimiter.recordFailure(pairKey);
     authRateLimiter.recordFailure(ipKey);
     authRateLimiter.recordFailure(idKey);
 
@@ -153,6 +140,7 @@ export async function authenticateStaff(
   const isPasswordValid = await verifyPassword(rawPassword, user.passwordHash);
 
   if (!isPasswordValid) {
+    authRateLimiter.recordFailure(pairKey);
     authRateLimiter.recordFailure(ipKey);
     authRateLimiter.recordFailure(idKey);
 
@@ -176,6 +164,7 @@ export async function authenticateStaff(
 
   // 7. Verify Account Status
   if (user.status !== "ACTIVE") {
+    authRateLimiter.recordFailure(pairKey);
     authRateLimiter.recordFailure(ipKey);
     authRateLimiter.recordFailure(idKey);
 
@@ -199,6 +188,7 @@ export async function authenticateStaff(
 
   // 7.1 Verify Operational Status of Assigned Municipal Office
   if (!user.role.isSystemScope && user.office?.status === "INACTIVE") {
+    authRateLimiter.recordFailure(pairKey);
     authRateLimiter.recordFailure(ipKey);
     authRateLimiter.recordFailure(idKey);
 
@@ -220,8 +210,9 @@ export async function authenticateStaff(
     };
   }
 
-  // 8. Successful Authentication: Reset Rate Limiting
-  authRateLimiter.reset(ipKey);
+  // 8. Successful Authentication: Reset pair and account counters only
+  // (never reset IP-wide counter so logging into one account cannot bypass IP throttling)
+  authRateLimiter.reset(pairKey);
   authRateLimiter.reset(idKey);
 
   // 9. Create Server Session & Set HttpOnly Cookie
@@ -243,6 +234,7 @@ export async function authenticateStaff(
     officeId: user.officeId,
     details: {
       role: user.role.slug,
+      attemptIdentifier: normalizedEmail,
     },
     ipAddress,
     userAgent,

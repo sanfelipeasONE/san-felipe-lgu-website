@@ -1,18 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { getCurrentUser, revokeSessionById, revokeAllOtherSessions } from "@/server/auth/session";
+import { getClientContext } from "@/server/auth/request-context";
 import { recordAuditEvent } from "@/server/audit/service";
 import { AUDIT_ACTIONS } from "@/server/audit/constants";
-
-async function getClientContext(): Promise<{ ipAddress: string; userAgent: string }> {
-  const headerList = await headers();
-  const realIp = headerList.get("x-real-ip");
-  const forwardedFor = headerList.get("x-forwarded-for");
-  const ipAddress = realIp || (forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1");
-  const userAgent = headerList.get("user-agent") || "unknown";
-  return { ipAddress, userAgent };
-}
 
 /**
  * Revokes a specific session belonging to the currently authenticated user.

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/server/authz/guard";
+import { requireUser, AuthError } from "@/server/authz/guard";
 import {
   updateRole,
   updateRolePermissions,
@@ -44,11 +44,15 @@ export async function updateRoleAction(
       data: { id: updated.id },
     };
   } catch (error) {
-    if (error instanceof RoleError) {
+    if (error instanceof RoleError || error instanceof AuthError) {
       return { success: false, error: error.message, statusCode: error.statusCode };
     }
-    const message = error instanceof Error ? error.message : "Failed to update role.";
-    return { success: false, error: message, statusCode: 500 };
+    console.error("Failed to update role:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while updating the role.",
+      statusCode: 500,
+    };
   }
 }
 
@@ -85,10 +89,14 @@ export async function updateRolePermissionsAction(
       data: { success: true },
     };
   } catch (error) {
-    if (error instanceof RoleError) {
+    if (error instanceof RoleError || error instanceof AuthError) {
       return { success: false, error: error.message, statusCode: error.statusCode };
     }
-    const message = error instanceof Error ? error.message : "Failed to update role permissions.";
-    return { success: false, error: message, statusCode: 500 };
+    console.error("Failed to update role permissions:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while updating role permissions.",
+      statusCode: 500,
+    };
   }
 }

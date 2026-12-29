@@ -29,8 +29,64 @@ export interface UploadedImageResult {
   bytes: number;
 }
 
+const ALLOWED_IMAGE_EXTENSIONS: Record<string, AllowedImageMimeType> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+};
+
 /**
- * Validates image buffer metadata and MIME type.
+ * Inspects leading magic bytes of an image buffer to verify its true binary format.
+ * Returns the canonical MIME type for JPEG, PNG, or WebP, or null if unrecognized.
+ */
+export function detectImageFormatFromBuffer(
+  buffer: Buffer
+): AllowedImageMimeType | null {
+  if (!buffer || buffer.length < 3) {
+    return null;
+  }
+
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "image/jpeg";
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+
+  // WebP: RIFF....WEBP
+  if (
+    buffer.length >= 12 &&
+    buffer[0] === 0x52 && // R
+    buffer[1] === 0x49 && // I
+    buffer[2] === 0x46 && // F
+    buffer[3] === 0x46 && // F
+    buffer[8] === 0x57 && // W
+    buffer[9] === 0x45 && // E
+    buffer[10] === 0x42 && // B
+    buffer[11] === 0x50 // P
+  ) {
+    return "image/webp";
+  }
+
+  return null;
+}
+
+/**
+ * Validates image metadata, extension, MIME type, size, and (when provided) magic bytes.
  */
 export function validateImageFile(file: {
   filename?: string;
@@ -38,9 +94,14 @@ export function validateImageFile(file: {
   sizeBytes?: number;
   type?: string;
   mimeType?: string;
+  buffer?: Buffer;
 }): { valid: boolean; error?: string } {
-  const fileType = file.type || file.mimeType || "";
-  const fileSize = file.size ?? file.sizeBytes ?? 0;
+  const fileType = (file.type || file.mimeType || "").trim().toLowerCase();
+  const hasExplicitSize =
+    file.size !== undefined ||
+    file.sizeBytes !== undefined ||
+    file.buffer !== undefined;
+  const fileSize = file.buffer?.length ?? file.size ?? file.sizeBytes ?? 0;
 
   if (!ALLOWED_IMAGE_MIME_TYPES.includes(fileType as AllowedImageMimeType)) {
     return {
@@ -49,11 +110,54 @@ export function validateImageFile(file: {
     };
   }
 
+  if (hasExplicitSize && fileSize <= 0) {
+    return {
+      valid: false,
+      error: "Image file is empty. Please upload a valid JPEG, PNG, or WebP image.",
+    };
+  }
+
   if (fileSize > MAX_IMAGE_FILE_SIZE_BYTES) {
     return {
       valid: false,
       error: `File size exceeds the 10 MB maximum limit (received ${(fileSize / (1024 * 1024)).toFixed(1)} MB).`,
     };
+  }
+
+  if (file.filename && file.filename.trim().length > 0) {
+    const trimmedName = file.filename.trim().toLowerCase();
+    const dotIndex = trimmedName.lastIndexOf(".");
+    const ext = dotIndex >= 0 ? trimmedName.slice(dotIndex) : "";
+    const expectedMimeForExt = ALLOWED_IMAGE_EXTENSIONS[ext];
+    if (!expectedMimeForExt) {
+      return {
+        valid: false,
+        error: `Unsupported image file extension (${ext || "none"}). Only .jpg, .jpeg, .png, and .webp files are accepted.`,
+      };
+    }
+    if (expectedMimeForExt !== fileType) {
+      return {
+        valid: false,
+        error: `Image file extension (${ext}) does not match declared MIME type (${fileType}).`,
+      };
+    }
+  }
+
+  if (file.buffer !== undefined) {
+    const detectedMime = detectImageFormatFromBuffer(file.buffer);
+    if (!detectedMime) {
+      return {
+        valid: false,
+        error:
+          "Invalid or corrupted image file signature. Only authentic JPEG, PNG, and WebP images are accepted.",
+      };
+    }
+    if (detectedMime !== fileType) {
+      return {
+        valid: false,
+        error: `Image file contents (${detectedMime}) do not match declared MIME type (${fileType}).`,
+      };
+    }
   }
 
   return { valid: true };
@@ -89,7 +193,8 @@ export function getMunicipalCloudinaryFolder(
 /**
  * Generates server-authorized upload parameters and signature for Cloudinary.
  * CRITICAL: The API secret is strictly used server-side to sign the request parameters
- * and is never returned in the payload. The folder is derived from the closed module enum.
+ * and is never returned in the payload. Fails closed if any Cloudinary credential
+ * environment variable is missing.
  */
 export function generateCloudinaryUploadSignature(options?: {
   module?: AllowedFeaturedImageModule;
@@ -102,6 +207,16 @@ export function generateCloudinaryUploadSignature(options?: {
   cloudName: string;
   folder: string;
 } {
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+
+  if (!apiSecret || !apiKey || !cloudName) {
+    throw new Error(
+      "Cloudinary credentials are not configured. Refusing to sign upload request."
+    );
+  }
+
   const timestamp = options?.timestamp || Math.round(new Date().getTime() / 1000);
   const folder = options?.module
     ? getMunicipalCloudinaryFolder(options.module)
@@ -112,16 +227,13 @@ export function generateCloudinaryUploadSignature(options?: {
     timestamp,
   };
 
-  const signature = cloudinary.utils.api_sign_request(
-    paramsToSign,
-    process.env.CLOUDINARY_API_SECRET || "san_felipe_dev_secret"
-  );
+  const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
 
   return {
     signature,
     timestamp,
-    apiKey: process.env.CLOUDINARY_API_KEY || "san_felipe_dev_key",
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME || "san_felipe_dev_cloud",
+    apiKey,
+    cloudName,
     folder,
   };
 }
@@ -138,6 +250,12 @@ export async function uploadFeaturedImage(
     filename?: string;
   }
 ): Promise<UploadedImageResult> {
+  if (!detectImageFormatFromBuffer(buffer)) {
+    throw new Error(
+      "Invalid image binary signature. Only authentic JPEG, PNG, and WebP files may be uploaded."
+    );
+  }
+
   const folder = getMunicipalCloudinaryFolder(module, options?.year);
 
   return new Promise<UploadedImageResult>((resolve, reject) => {

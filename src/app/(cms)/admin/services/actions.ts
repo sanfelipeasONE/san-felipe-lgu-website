@@ -334,16 +334,28 @@ export async function uploadServiceImageAction(
       return { success: false, error: "No file provided for upload." };
     }
 
-    const validation = validateImageFile({
+    const preValidation = validateImageFile({
+      filename: file.name,
       size: file.size,
       type: file.type,
     });
-    if (!validation.valid) {
-      return { success: false, error: validation.error };
+    if (!preValidation.valid) {
+      return { success: false, error: preValidation.error };
     }
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    const binaryValidation = validateImageFile({
+      filename: file.name,
+      size: buffer.length,
+      type: file.type,
+      buffer,
+    });
+    if (!binaryValidation.valid) {
+      return { success: false, error: binaryValidation.error };
+    }
+
     const result = await uploadServiceFeaturedImage(buffer);
 
     return {

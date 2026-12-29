@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/server/authz/guard";
+import { requireUser, AuthError } from "@/server/authz/guard";
 import { updateOffice, OfficeError } from "@/server/offices/service";
 import {
   updateOfficeSchema,
@@ -40,10 +40,14 @@ export async function updateOfficeAction(
       data: { id: updated.id },
     };
   } catch (error) {
-    if (error instanceof OfficeError) {
+    if (error instanceof OfficeError || error instanceof AuthError) {
       return { success: false, error: error.message, statusCode: error.statusCode };
     }
-    const message = error instanceof Error ? error.message : "Failed to update municipal office.";
-    return { success: false, error: message, statusCode: 500 };
+    console.error("Failed to update municipal office:", error);
+    return {
+      success: false,
+      error: "An unexpected error occurred while updating the municipal office.",
+      statusCode: 500,
+    };
   }
 }
