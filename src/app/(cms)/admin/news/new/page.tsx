@@ -38,6 +38,10 @@ export default async function CreateNewsPage({ searchParams }: CreateNewsPagePro
     params?.returnTo === "gad" ||
     params?.category === "GENDER AND DEVELOPMENT (GAD)";
 
+  if (isGad && user.role?.slug === "tourism-content-manager") {
+    redirect("/admin/news");
+  }
+
   const title = isGad ? "Draft GAD Article" : "Draft New Article";
   const description = isGad
     ? "Compose and prepare official announcements, releases, or advisories for the Gender and Development (GAD) Corner."

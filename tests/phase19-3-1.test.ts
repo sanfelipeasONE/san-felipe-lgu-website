@@ -379,8 +379,9 @@ async function runPhase1931TestSuite() {
       "Public getPublishedServicePage query returns the associated Citizen's Charter Document"
     );
     assert(
-      publishedPublicPage?.charterDocument?.storageUrl === uploadedCharter.storageUrl,
-      "Public query returns authoritative Cloudinary storageUrl for native PDF iframe viewer"
+      publishedPublicPage?.charterDocument?.originalFilename === uploadedCharter.originalFilename &&
+        !("storageUrl" in (publishedPublicPage?.charterDocument || {})),
+      "Public query returns charterDocument metadata without exposing raw Cloudinary storageUrl"
     );
 
     // Authorization check: User lacking permissions is blocked from uploading charter PDF

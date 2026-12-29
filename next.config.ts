@@ -73,10 +73,45 @@ const nextConfig: NextConfig = {
       });
     }
 
+    const inlineDocumentViewHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Content-Security-Policy",
+        value: "default-src 'none'; frame-ancestors 'self'",
+      },
+      ...(isProd
+        ? [
+            {
+              key: "Strict-Transport-Security",
+              value: "max-age=31536000; includeSubDomains",
+            },
+          ]
+        : []),
+    ];
+
     return [
       {
-        source: "/:path*",
+        source:
+          "/((?!documents/[^/]+/view|resolutions/[^/]+/view|api/admin/documents/[^/]+/view|api/admin/resolutions/[^/]+/view).*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/documents/:id/view",
+        headers: inlineDocumentViewHeaders,
+      },
+      {
+        source: "/resolutions/:id/view",
+        headers: inlineDocumentViewHeaders,
+      },
+      {
+        source: "/api/admin/documents/:id/view",
+        headers: inlineDocumentViewHeaders,
+      },
+      {
+        source: "/api/admin/resolutions/:id/view",
+        headers: inlineDocumentViewHeaders,
       },
     ];
   },

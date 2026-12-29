@@ -379,6 +379,10 @@ async function runPhase32aTests() {
     assert(jobNoImg.featuredImagePublicId === null, "Job creation without an image succeeds");
 
     // Create job with image A
+    const testCloud =
+      process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_CLOUD_NAME !== "YOUR_CLOUD_NAME"
+        ? process.env.CLOUDINARY_CLOUD_NAME
+        : "san-felipe-test";
     const imgA = `san-felipe-lgu/jobs/2026/test-a-${ts}`;
     const imgB = `san-felipe-lgu/jobs/2026/test-b-${ts}`;
     const jobWithImg = await createJobOpportunity(superAdminUser, {
@@ -386,7 +390,7 @@ async function runPhase32aTests() {
       officeId: activeOffice.id,
       employmentType: "Government",
       featuredImagePublicId: imgA,
-      featuredImageUrl: `https://example.invalid/${imgA}.jpg`,
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/${imgA}.jpg`,
       featuredImageAlt: "Initial job banner",
       featuredImageWidth: 1200,
       featuredImageHeight: 630,
@@ -454,7 +458,7 @@ async function runPhase32aTests() {
       officeId: activeOffice.id,
       employmentType: "Government",
       featuredImagePublicId: imgA,
-      featuredImageUrl: `https://example.invalid/${imgA}.jpg`,
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/${imgA}.jpg`,
       featuredImageAlt: "Shared image",
     });
     createdJobIds.push(sharedRefJob.id);
@@ -498,7 +502,7 @@ async function runPhase32aTests() {
         officeId: activeOffice.id,
         employmentType: "Government",
         featuredImagePublicId: imgB,
-        featuredImageUrl: `https://example.invalid/${imgB}.jpg`,
+        featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/${imgB}.jpg`,
         featuredImageAlt: "Replacement image",
         expectedUpdatedAt: sharedRefJob.updatedAt.toISOString(),
       },

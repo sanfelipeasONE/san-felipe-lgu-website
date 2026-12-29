@@ -820,8 +820,9 @@ async function runPhase193TestSuite() {
       "Published Citizen's Charter page includes the linked charterDocument metadata"
     );
     assert(
-      publicCharterPage?.charterDocument?.storageUrl === officialCharterDoc.storageUrl,
-      "Published Citizen's Charter page provides valid storageUrl for View PDF"
+      publicCharterPage?.charterDocument?.originalFilename === officialCharterDoc.originalFilename &&
+        !("storageUrl" in (publicCharterPage?.charterDocument || {})),
+      "Published Citizen's Charter page omits raw Cloudinary storageUrl in favor of managed /documents/[id]/view route"
     );
 
     // Citizen's Charter Association Hardening Tests:

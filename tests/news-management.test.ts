@@ -499,13 +499,17 @@ async function runNewsManagementTestSuite() {
     assert(!directValidation.valid, "validateForPublish rejects short content");
 
     // If featured image exists without alt text, publishing must fail
+    const testCloud =
+      process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_CLOUD_NAME !== "YOUR_CLOUD_NAME"
+        ? process.env.CLOUDINARY_CLOUD_NAME
+        : "demo";
     const imageNoAltArticle = await createNewsArticle(mhoStaffUser, {
       title: "Advisory With Missing Alt Text",
       excerpt: "Checking alt text requirement.",
       body: "<p>Article body.</p>",
       type: "advisory",
       category: "Public Safety",
-      featuredImageUrl: "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/news/2026/sample.jpg`,
       featuredImagePublicId: "san-felipe-lgu/news/2026/sample",
       featuredImageAlt: "", // Empty alt text
     });
@@ -677,7 +681,7 @@ async function runNewsManagementTestSuite() {
       body: "<p>Article body content with sufficient length.</p>",
       type: "news",
       category: "Health",
-      featuredImageUrl: "https://res.cloudinary.com/test/image/upload/sample-remove.jpg",
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/news/2026/sample-remove.jpg`,
       featuredImagePublicId: "san-felipe-lgu/news/2026/sample-remove",
       featuredImageAlt: "Sample image",
     });

@@ -74,8 +74,6 @@ export interface ServicePageFormProps {
       id: string;
       title: string;
       originalFilename: string;
-      storagePublicId: string;
-      storageUrl: string;
       downloadUrl?: string;
       format: string;
       mimeType: string;
@@ -88,8 +86,6 @@ export interface ServicePageFormProps {
       id: string;
       title: string;
       originalFilename: string;
-      storagePublicId: string;
-      storageUrl: string;
       downloadUrl?: string;
       format: string;
       mimeType: string;
@@ -106,7 +102,6 @@ export interface ServicePageFormProps {
     originalFilename: string;
     status: string;
     bytes?: number;
-    storageUrl?: string;
     downloadUrl?: string;
   }>;
   attachmentDocuments?: Array<{
@@ -116,7 +111,6 @@ export interface ServicePageFormProps {
     status: string;
     purpose: string;
     bytes?: number;
-    storageUrl?: string;
     downloadUrl?: string;
   }>;
   isSystemScoped: boolean;
@@ -277,8 +271,6 @@ export function ServicePageForm({
       id: res.data.documentId,
       title: res.data.title,
       originalFilename: res.data.originalFilename,
-      storagePublicId: "",
-      storageUrl: res.data.storageUrl,
       downloadUrl: res.data.downloadUrl,
       format: "pdf",
       mimeType: "application/pdf",
@@ -340,8 +332,6 @@ export function ServicePageForm({
         id: found.id,
         title: found.title,
         originalFilename: found.originalFilename,
-        storagePublicId: "",
-        storageUrl: found.storageUrl || "",
         downloadUrl: found.downloadUrl,
         format: "pdf",
         mimeType: "application/pdf",
@@ -399,8 +389,6 @@ export function ServicePageForm({
       id: res.data.documentId,
       title: res.data.title,
       originalFilename: res.data.originalFilename,
-      storagePublicId: "",
-      storageUrl: res.data.storageUrl,
       downloadUrl: res.data.downloadUrl,
       format: "pdf",
       mimeType: "application/pdf",
@@ -463,8 +451,6 @@ export function ServicePageForm({
         id: found.id,
         title: found.title,
         originalFilename: found.originalFilename,
-        storagePublicId: "",
-        storageUrl: found.storageUrl || "",
         downloadUrl: found.downloadUrl,
         format: "pdf",
         mimeType: "application/pdf",
@@ -768,7 +754,7 @@ export function ServicePageForm({
                   {/* Actions: View, Download, Replace, Remove */}
                   <div className="pt-2 border-t border-gray-200 flex flex-wrap gap-2">
                     <a
-                      href={activeCharterDoc.storageUrl}
+                      href={`/api/admin/documents/${activeCharterDoc.id}/view`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xs bg-white border border-gray-300 text-gov-charcoal hover:text-burgundy-800 hover:border-burgundy-800 transition-colors shadow-2xs"
@@ -777,15 +763,13 @@ export function ServicePageForm({
                       <span>View PDF</span>
                     </a>
 
-                    {activeCharterDoc.downloadUrl && (
-                      <a
-                        href={activeCharterDoc.downloadUrl}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xs bg-white border border-gray-300 text-gov-charcoal hover:text-burgundy-800 hover:border-burgundy-800 transition-colors shadow-2xs"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Download PDF</span>
-                      </a>
-                    )}
+                    <a
+                      href={`/api/admin/documents/${activeCharterDoc.id}/download`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xs bg-white border border-gray-300 text-gov-charcoal hover:text-burgundy-800 hover:border-burgundy-800 transition-colors shadow-2xs"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Download PDF</span>
+                    </a>
 
                     <button
                       type="button"
@@ -1020,7 +1004,7 @@ export function ServicePageForm({
                     {/* Actions: View, Download, Replace, Remove */}
                     <div className="pt-2 border-t border-gray-200 flex flex-wrap gap-2">
                       <a
-                        href={activeAttachmentDoc.storageUrl}
+                        href={`/api/admin/documents/${activeAttachmentDoc.id}/view`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xs bg-white border border-gray-300 text-gov-charcoal hover:text-burgundy-800 hover:border-burgundy-800 transition-colors shadow-2xs"
@@ -1029,15 +1013,13 @@ export function ServicePageForm({
                         <span>View PDF</span>
                       </a>
 
-                      {activeAttachmentDoc.downloadUrl && (
-                        <a
-                          href={activeAttachmentDoc.downloadUrl}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xs bg-white border border-gray-300 text-gov-charcoal hover:text-burgundy-800 hover:border-burgundy-800 transition-colors shadow-2xs"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Download PDF</span>
-                        </a>
-                      )}
+                      <a
+                        href={`/api/admin/documents/${activeAttachmentDoc.id}/download`}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xs bg-white border border-gray-300 text-gov-charcoal hover:text-burgundy-800 hover:border-burgundy-800 transition-colors shadow-2xs"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Download PDF</span>
+                      </a>
 
                       <button
                         type="button"

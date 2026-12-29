@@ -154,7 +154,7 @@ export default async function AdminServicePreviewPage({ params }: PreviewService
 
                       <div className="flex items-center gap-2">
                         <a
-                          href={servicePage.charterDocument.storageUrl}
+                          href={`/api/admin/documents/${servicePage.charterDocument.id}/view`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 text-gov-charcoal text-xs font-semibold rounded-xs shadow-2xs"
@@ -167,7 +167,7 @@ export default async function AdminServicePreviewPage({ params }: PreviewService
 
                     <div className="relative w-full bg-slate-100">
                       <iframe
-                        src={`${servicePage.charterDocument.storageUrl}#view=FitH`}
+                        src={`/api/admin/documents/${servicePage.charterDocument.id}/view#view=FitH`}
                         title="Citizen's Charter PDF Preview"
                         className="w-full h-[600px] border-0"
                       />
@@ -269,7 +269,7 @@ export default async function AdminServicePreviewPage({ params }: PreviewService
 
                       <div className="flex items-center gap-2">
                         <a
-                          href={servicePage.attachmentDocument.storageUrl}
+                          href={`/api/admin/documents/${servicePage.attachmentDocument.id}/view`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white border border-gray-300 hover:border-burgundy-800 text-gov-charcoal text-xs font-semibold rounded-xs shadow-2xs"

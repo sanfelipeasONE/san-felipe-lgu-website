@@ -329,7 +329,7 @@ async function main() {
     }
   }
 
-  // Tourism Content Manager permissions (Phase 31)
+  // Tourism Content Manager permissions (Tourism + News & Journal)
   const tourismRoleId = roleMap.get("tourism-content-manager");
   if (tourismRoleId) {
     const tourismPermCodes = [
@@ -339,6 +339,12 @@ async function main() {
       "tourism.publish",
       "tourism.archive",
       "tourism.delete",
+      "posts.view",
+      "posts.create",
+      "posts.update",
+      "posts.publish",
+      "posts.archive",
+      "posts.delete",
     ];
     for (const code of tourismPermCodes) {
       const permId = permissionMap.get(code);

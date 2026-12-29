@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
 import { getEligiblePublicResolution } from "@/server/resolutions/service";
-import { getDocumentDownloadUrl } from "@/server/media/cloudinary-documents";
+import { streamCloudinaryDocument } from "@/server/media/cloudinary-documents";
 
 export const instant = false;
 
@@ -15,19 +14,18 @@ export async function GET(
   if (!resolution) {
     return new Response("Resolution not found or unavailable.", {
       status: 404,
-      headers: { "Content-Type": "text/plain" },
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "private, no-cache, no-store, must-revalidate",
+      },
     });
   }
 
-  const downloadUrl = getDocumentDownloadUrl(
-    resolution.storagePublicId,
-    resolution.originalFilename
-  );
-
-  return NextResponse.redirect(downloadUrl, {
-    status: 307,
-    headers: {
-      "Cache-Control": "private, no-cache, no-store, must-revalidate",
-    },
+  return streamCloudinaryDocument({
+    storagePublicId: resolution.storagePublicId,
+    storageUrl: resolution.storageUrl,
+    originalFilename: resolution.originalFilename,
+    mimeType: resolution.mimeType,
+    disposition: "attachment",
   });
 }

@@ -7,7 +7,6 @@ import { logAuditEvent } from "@/server/audit/service";
 import {
   uploadDocumentFile,
   deleteCloudinaryDocument,
-  getDocumentDownloadUrl,
 } from "@/server/media/cloudinary-documents";
 import {
   validateDocumentFile,
@@ -26,6 +25,12 @@ export class DocumentError extends Error {
     super(message);
     this.name = "DocumentError";
   }
+}
+
+function stripStorageUrl<T extends { storageUrl: string }>(doc: T): Omit<T, "storageUrl"> {
+  const { storageUrl: _omitted, ...rest } = doc;
+  void _omitted;
+  return rest;
 }
 
 export interface AdminDocumentFilters {
@@ -117,8 +122,8 @@ export async function getAdminDocumentsList(
   ]);
 
   const items = documents.map((doc) => ({
-    ...doc,
-    downloadUrl: getDocumentDownloadUrl(doc.storagePublicId, doc.originalFilename),
+    ...stripStorageUrl(doc),
+    downloadUrl: `/api/admin/documents/${doc.id}/download`,
   }));
 
   return {
@@ -160,9 +165,45 @@ export async function getAdminDocumentById(user: SessionUser, id: string) {
   }
 
   return {
-    ...doc,
-    downloadUrl: getDocumentDownloadUrl(doc.storagePublicId, doc.originalFilename),
+    ...stripStorageUrl(doc),
+    downloadUrl: `/api/admin/documents/${doc.id}/download`,
   };
+}
+
+/**
+ * Internal server-only lookup for authenticated CMS document streaming routes.
+ * Enforces the exact same permission and office scope checks as `getAdminDocumentById`
+ * while retaining storageUrl strictly server-side.
+ */
+export async function getAdminDocumentForDelivery(user: SessionUser, id: string) {
+  if (!hasPermission(user, PERMISSIONS.DOCUMENTS_VIEW)) {
+    throw new DocumentError("You do not have permission to view documents.", 403);
+  }
+
+  const doc = await prisma.document.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      officeId: true,
+      storagePublicId: true,
+      storageUrl: true,
+      originalFilename: true,
+      mimeType: true,
+    },
+  });
+
+  if (!doc) {
+    throw new DocumentError("Document not found.", 404);
+  }
+
+  if (!isSystemScoped(user) && doc.officeId !== user.officeId) {
+    throw new DocumentError(
+      "You do not have permission to access documents belonging to another office.",
+      403
+    );
+  }
+
+  return doc;
 }
 
 /**
@@ -280,7 +321,7 @@ export async function createDocument(
   } catch (dbError) {
     // If DB persistence fails, immediately clean up newly uploaded Cloudinary asset
     console.error("[DOCUMENTS] Database creation failed, rolling back uploaded asset:", dbError);
-    await deleteCloudinaryDocument(uploadResult.publicId);
+    await deleteCloudinaryDocument(uploadResult.publicId, uploadResult.url);
     throw new DocumentError("Failed to save document record in database.", 500);
   }
 
@@ -301,8 +342,8 @@ export async function createDocument(
   });
 
   return {
-    ...createdDocument,
-    downloadUrl: getDocumentDownloadUrl(createdDocument.storagePublicId, createdDocument.originalFilename),
+    ...stripStorageUrl(createdDocument),
+    downloadUrl: `/api/admin/documents/${createdDocument.id}/download`,
   };
 }
 
@@ -448,7 +489,7 @@ export async function updateDocument(
 
       if (updateResult.count === 0) {
         // Step 4: If conditional update fails (concurrent update occurred), clean up new upload
-        await deleteCloudinaryDocument(newUploadResult.publicId);
+        await deleteCloudinaryDocument(newUploadResult.publicId, newUploadResult.url);
         throw new DocumentError(
           "This document was modified by another user. Please refresh to load the latest version before saving.",
           409
@@ -464,13 +505,13 @@ export async function updateDocument(
     } catch (dbError) {
       if (dbError instanceof DocumentError) throw dbError;
       console.error("[DOCUMENTS] Database update failed during file replacement, rolling back new asset:", dbError);
-      await deleteCloudinaryDocument(newUploadResult.publicId);
+      await deleteCloudinaryDocument(newUploadResult.publicId, newUploadResult.url);
       throw new DocumentError("Failed to update document record with replacement file.", 500);
     }
 
     // Step 3: Delete old Cloudinary asset only after DB success
     if (existing.storagePublicId && existing.storagePublicId !== newUploadResult.publicId) {
-      const deletedOld = await deleteCloudinaryDocument(existing.storagePublicId);
+      const deletedOld = await deleteCloudinaryDocument(existing.storagePublicId, existing.storageUrl);
       if (!deletedOld) {
         console.warn("[DOCUMENTS] Old Cloudinary asset deletion unconfirmed after successful document replacement:", {
           documentId: id,
@@ -495,8 +536,8 @@ export async function updateDocument(
     });
 
     return {
-      ...updated,
-      downloadUrl: getDocumentDownloadUrl(updated.storagePublicId, updated.originalFilename),
+      ...stripStorageUrl(updated),
+      downloadUrl: `/api/admin/documents/${updated.id}/download`,
     };
   }
 
@@ -543,8 +584,8 @@ export async function updateDocument(
   });
 
   return {
-    ...updated,
-    downloadUrl: getDocumentDownloadUrl(updated.storagePublicId, updated.originalFilename),
+    ...stripStorageUrl(updated),
+    downloadUrl: `/api/admin/documents/${updated.id}/download`,
   };
 }
 
@@ -655,8 +696,8 @@ export async function publishDocument(
   });
 
   return {
-    ...published,
-    downloadUrl: getDocumentDownloadUrl(published.storagePublicId, published.originalFilename),
+    ...stripStorageUrl(published),
+    downloadUrl: `/api/admin/documents/${published.id}/download`,
   };
 }
 
@@ -737,8 +778,8 @@ export async function archiveDocument(
   });
 
   return {
-    ...archived,
-    downloadUrl: getDocumentDownloadUrl(archived.storagePublicId, archived.originalFilename),
+    ...stripStorageUrl(archived),
+    downloadUrl: `/api/admin/documents/${archived.id}/download`,
   };
 }
 
@@ -805,13 +846,14 @@ export async function deleteDocument(
   }
 
   const storagePublicId = existing.storagePublicId;
+  const storageUrl = existing.storageUrl;
 
   await prisma.document.delete({
     where: { id },
   });
 
   if (storagePublicId) {
-    deleteCloudinaryDocument(storagePublicId).catch((err) => {
+    deleteCloudinaryDocument(storagePublicId, storageUrl).catch((err) => {
       console.error("[CLOUDINARY] Failed to clean up deleted document file:", err);
     });
   }
@@ -917,7 +959,7 @@ export async function getPublishedDocuments(filters?: {
     fileSizeFormatted: formatBytes(doc.bytes),
     publishedAt: doc.publishedAt,
     office: doc.office,
-    downloadUrl: getDocumentDownloadUrl(doc.storagePublicId, doc.originalFilename),
+    downloadUrl: `/documents/${doc.id}/download`,
   }));
 }
 

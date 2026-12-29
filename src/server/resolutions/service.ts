@@ -316,7 +316,7 @@ export async function createResolution(
     return created;
   } catch (err) {
     if (uploadedPdf) {
-      await deleteCloudinaryDocument(uploadedPdf.storagePublicId);
+      await deleteCloudinaryDocument(uploadedPdf.storagePublicId, uploadedPdf.storageUrl);
     }
     if (err instanceof ResolutionError) throw err;
     throw new ResolutionError("Failed to save Sangguniang Bayan Resolution.", 500);
@@ -447,7 +447,7 @@ export async function updateResolution(
     });
 
     if (newPdf && existing.storagePublicId) {
-      await deleteCloudinaryDocument(existing.storagePublicId);
+      await deleteCloudinaryDocument(existing.storagePublicId, existing.storageUrl);
     }
 
     await recordAuditEvent({
@@ -468,7 +468,7 @@ export async function updateResolution(
     return updated;
   } catch (err) {
     if (newPdf) {
-      await deleteCloudinaryDocument(newPdf.storagePublicId);
+      await deleteCloudinaryDocument(newPdf.storagePublicId, newPdf.storageUrl);
     }
     if (err instanceof ResolutionError) throw err;
     throw new ResolutionError("Failed to update Sangguniang Bayan Resolution.", 500);
@@ -804,6 +804,7 @@ export async function getEligiblePublicResolution(id: string) {
       resolutionNumber: true,
       title: true,
       originalFilename: true,
+      mimeType: true,
       storagePublicId: true,
       storageUrl: true,
     },
@@ -823,6 +824,7 @@ export async function getEligiblePublicResolution(id: string) {
     resolutionNumber: resolution.resolutionNumber,
     title: resolution.title,
     originalFilename: resolution.originalFilename,
+    mimeType: resolution.mimeType,
     storagePublicId: resolution.storagePublicId,
     storageUrl: resolution.storageUrl,
   };

@@ -40,6 +40,14 @@ export async function createUserAction(
       return { success: false, error: firstIssue, statusCode: 400 };
     }
 
+    if (!parsed.data.roleId || !parsed.data.roleId.trim()) {
+      return {
+        success: false,
+        error: "Role selection is required. Please explicitly choose an account role.",
+        statusCode: 400,
+      };
+    }
+
     const created = await createUser(caller, parsed.data);
 
     revalidatePath("/admin/users");

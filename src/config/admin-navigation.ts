@@ -38,6 +38,7 @@ export interface AdminNavItem {
   requiredAnyPermission?: string[];
   requiredScope?: "system" | "office";
   allowSystemScope?: boolean;
+  excludeRoleSlugs?: string[];
   isImplemented: boolean;
   phaseLabel?: string;
   children?: AdminNavChildItem[];
@@ -142,6 +143,7 @@ export const ADMIN_NAV_CONFIG: AdminNavSection[] = [
         section: "content",
         description: "Gender and Development news, publications, and official resources",
         requiredAnyPermission: ["posts.view", "documents.view"],
+        excludeRoleSlugs: ["tourism-content-manager"],
         isImplemented: true,
       },
     ],
@@ -243,11 +245,21 @@ export const ADMIN_NAV_CONFIG: AdminNavSection[] = [
 export function getVisibleNavSections(user: {
   permissions: string[];
   isSystemScope: boolean;
+  role?: { slug?: string } | null;
 }): AdminNavSection[] {
   return ADMIN_NAV_CONFIG.map((section) => {
     const visibleItems = section.items
       .filter((item) => {
-        // 0. System-scoped Super Admin bypass for explicitly opted-in modules
+        // 0. Exclude explicitly disallowed role slugs (e.g. Tourism Content Manager excluded from GAD Corner)
+        if (
+          item.excludeRoleSlugs &&
+          user.role?.slug &&
+          item.excludeRoleSlugs.includes(user.role.slug)
+        ) {
+          return false;
+        }
+
+        // 0b. System-scoped Super Admin bypass for explicitly opted-in modules
         if (item.allowSystemScope && isSystemScoped(user)) {
           return true;
         }

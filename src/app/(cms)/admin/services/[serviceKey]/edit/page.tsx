@@ -5,7 +5,6 @@ import { getCurrentUser } from "@/server/auth/session";
 import { hasPermission, isSystemScoped } from "@/lib/authz/scope";
 import { PERMISSIONS } from "@/server/authz/permissions";
 import { getAdminServicePage } from "@/server/services/service";
-import { getDocumentDownloadUrl } from "@/server/media/cloudinary-documents";
 import { prisma } from "@/server/db/client";
 import { isCanonicalServiceKey } from "@/config/services-canonical";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -81,7 +80,6 @@ export default async function AdminEditServicePage({ params }: EditServicePagePr
     originalFilename: string;
     status: string;
     bytes: number;
-    storageUrl: string;
     downloadUrl: string;
   }> = [];
 
@@ -98,8 +96,6 @@ export default async function AdminEditServicePage({ params }: EditServicePagePr
         originalFilename: true,
         status: true,
         bytes: true,
-        storageUrl: true,
-        storagePublicId: true,
       },
       orderBy: { createdAt: "desc" },
     });
@@ -110,8 +106,7 @@ export default async function AdminEditServicePage({ params }: EditServicePagePr
       originalFilename: d.originalFilename,
       status: d.status,
       bytes: d.bytes,
-      storageUrl: d.storageUrl,
-      downloadUrl: getDocumentDownloadUrl(d.storagePublicId, d.originalFilename),
+      downloadUrl: `/api/admin/documents/${d.id}/download`,
     }));
   }
 
@@ -123,7 +118,6 @@ export default async function AdminEditServicePage({ params }: EditServicePagePr
     status: string;
     purpose: string;
     bytes: number;
-    storageUrl: string;
     downloadUrl: string;
   }> = [];
 
@@ -141,8 +135,6 @@ export default async function AdminEditServicePage({ params }: EditServicePagePr
         status: true,
         purpose: true,
         bytes: true,
-        storageUrl: true,
-        storagePublicId: true,
       },
       orderBy: { createdAt: "desc" },
     });
@@ -154,28 +146,21 @@ export default async function AdminEditServicePage({ params }: EditServicePagePr
       status: d.status,
       purpose: d.purpose,
       bytes: d.bytes,
-      storageUrl: d.storageUrl,
-      downloadUrl: getDocumentDownloadUrl(d.storagePublicId, d.originalFilename),
+      downloadUrl: `/api/admin/documents/${d.id}/download`,
     }));
   }
 
   const charterDocumentWithDownload = servicePage.charterDocument
     ? {
         ...servicePage.charterDocument,
-        downloadUrl: getDocumentDownloadUrl(
-          servicePage.charterDocument.storagePublicId,
-          servicePage.charterDocument.originalFilename
-        ),
+        downloadUrl: `/api/admin/documents/${servicePage.charterDocument.id}/download`,
       }
     : null;
 
   const attachmentDocumentWithDownload = servicePage.attachmentDocument
     ? {
         ...servicePage.attachmentDocument,
-        downloadUrl: getDocumentDownloadUrl(
-          servicePage.attachmentDocument.storagePublicId,
-          servicePage.attachmentDocument.originalFilename
-        ),
+        downloadUrl: `/api/admin/documents/${servicePage.attachmentDocument.id}/download`,
       }
     : null;
 

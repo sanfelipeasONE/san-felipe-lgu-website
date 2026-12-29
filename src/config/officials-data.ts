@@ -71,7 +71,7 @@ export const MUNICIPAL_OFFICIALS_DATA: {
       office: "Office of the Municipal Mayor",
       roleDescription: "Local Chief Executive • Municipality of San Felipe",
       portrait: {
-        src: "/images/Hon. Reinhard E. Jeresano.jpg",
+        src: "/images/new_image_mayor1.JPG",
         alt: "Hon. Reinhard E. Jeresano, Municipal Mayor",
         provenance: ASSET_PROVENANCE.VERIFIED_CLIENT_ASSET,
       },

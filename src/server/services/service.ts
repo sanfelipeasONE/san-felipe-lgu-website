@@ -21,9 +21,11 @@ import {
 import {
   uploadDocumentFile,
   deleteCloudinaryDocument,
-  getDocumentDownloadUrl,
 } from "@/server/media/cloudinary-documents";
-import { deleteCloudinaryAsset } from "@/server/media/cloudinary";
+import {
+  validateModuleImageInput,
+  safeDeleteModuleImageAsset,
+} from "@/server/media/image-guard";
 import type { SessionUser } from "@/server/auth/session";
 
 export class ServiceError extends Error {
@@ -171,8 +173,6 @@ export async function getAdminServicePage(
           id: true,
           title: true,
           originalFilename: true,
-          storagePublicId: true,
-          storageUrl: true,
           format: true,
           mimeType: true,
           bytes: true,
@@ -186,8 +186,6 @@ export async function getAdminServicePage(
           id: true,
           title: true,
           originalFilename: true,
-          storagePublicId: true,
-          storageUrl: true,
           format: true,
           mimeType: true,
           bytes: true,
@@ -401,6 +399,19 @@ export async function updateServicePage(
     }
   }
 
+  if (input.featuredImageUrl !== undefined || input.featuredImagePublicId !== undefined) {
+    const imageValidation = validateModuleImageInput({
+      module: "business-permits",
+      publicId: input.featuredImagePublicId,
+      url: input.featuredImageUrl,
+      existingPublicId: existing.featuredImagePublicId,
+      existingUrl: existing.featuredImageUrl,
+    });
+    if (!imageValidation.valid) {
+      throw new ServiceError(imageValidation.error || "Invalid featured image metadata.", 400);
+    }
+  }
+
   // Reconcile page and sections in a transaction
   let updated;
   try {
@@ -461,7 +472,7 @@ export async function updateServicePage(
       input.featuredImagePublicId &&
       input.featuredImagePublicId !== existing.featuredImagePublicId
     ) {
-      deleteCloudinaryAsset(input.featuredImagePublicId).catch((err) => {
+      safeDeleteModuleImageAsset(input.featuredImagePublicId, "business-permits").catch((err) => {
         console.error("[CLOUDINARY] Failed to clean up orphaned new asset after DB error:", err);
       });
     }
@@ -474,7 +485,7 @@ export async function updateServicePage(
     existing.featuredImagePublicId &&
     existing.featuredImagePublicId !== input.featuredImagePublicId
   ) {
-    deleteCloudinaryAsset(existing.featuredImagePublicId).catch(() => {});
+    safeDeleteModuleImageAsset(existing.featuredImagePublicId, "business-permits").catch(() => {});
   }
 
   await logAuditEvent({
@@ -701,8 +712,6 @@ export async function getPublishedServicePage(serviceKey: string) {
           id: true,
           title: true,
           originalFilename: true,
-          storagePublicId: true,
-          storageUrl: true,
           format: true,
           mimeType: true,
           bytes: true,
@@ -716,8 +725,6 @@ export async function getPublishedServicePage(serviceKey: string) {
           id: true,
           title: true,
           originalFilename: true,
-          storagePublicId: true,
-          storageUrl: true,
           format: true,
           mimeType: true,
           bytes: true,
@@ -989,12 +996,12 @@ export async function uploadAndAttachCharterPdf(
     });
   }
 
+  const { storageUrl: _omittedCharterUrl, ...safeCharterDoc } = createdDocument;
+  void _omittedCharterUrl;
+
   return {
-    ...createdDocument,
-    downloadUrl: getDocumentDownloadUrl(
-      createdDocument.storagePublicId,
-      createdDocument.originalFilename
-    ),
+    ...safeCharterDoc,
+    downloadUrl: `/api/admin/documents/${createdDocument.id}/download`,
     servicePageUpdatedAt: updatedPage.updatedAt.toISOString(),
   };
 }
@@ -1225,7 +1232,7 @@ export async function removeServiceFeaturedImage(
   });
 
   if (existing.featuredImagePublicId) {
-    deleteCloudinaryAsset(existing.featuredImagePublicId).catch(() => {});
+    safeDeleteModuleImageAsset(existing.featuredImagePublicId, "business-permits").catch(() => {});
   }
 
   await logAuditEvent({
@@ -1444,12 +1451,12 @@ export async function uploadAndAttachServiceDocument(
     },
   });
 
+  const { storageUrl: _omittedServiceUrl, ...safeServiceDoc } = createdDocument;
+  void _omittedServiceUrl;
+
   return {
-    ...createdDocument,
-    downloadUrl: getDocumentDownloadUrl(
-      createdDocument.storagePublicId,
-      createdDocument.originalFilename
-    ),
+    ...safeServiceDoc,
+    downloadUrl: `/api/admin/documents/${createdDocument.id}/download`,
     servicePageUpdatedAt: updatedPage.updatedAt.toISOString(),
   };
 }

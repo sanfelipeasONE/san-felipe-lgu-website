@@ -676,8 +676,8 @@ async function runDocumentManagementTestSuite() {
 
     const publicItem = publicDocsAfterPublish.find((d) => d.id === createdByStaff.id);
     assert(
-      Boolean(publicItem?.downloadUrl.includes("fl_attachment:")),
-      "Public download URL includes fl_attachment flag for secure file download"
+      publicItem?.downloadUrl === `/documents/${createdByStaff.id}/download`,
+      "Public download URL routes through managed /documents/[id]/download endpoint"
     );
 
     // Verify download URL syntax: fl_attachment flag does NOT contain file extension

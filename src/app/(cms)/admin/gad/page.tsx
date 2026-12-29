@@ -79,6 +79,11 @@ export default async function AdminGadPage({ searchParams }: GadAdminPageProps) 
     redirect("/staff/login");
   }
 
+  // Tourism Content Manager is restricted to Tourism and News & Journal only (not GAD Corner)
+  if (user.role?.slug === "tourism-content-manager") {
+    redirect("/admin");
+  }
+
   const canViewNews = hasPermission(user, PERMISSIONS.POSTS_VIEW);
   const canViewDocs = hasPermission(user, PERMISSIONS.DOCUMENTS_VIEW);
 
@@ -333,7 +338,7 @@ export default async function AdminGadPage({ searchParams }: GadAdminPageProps) 
                       <span>Edit</span>
                     </Link>
                     <a
-                      href={`/documents/${doc.id}/view`}
+                      href={`/api/admin/documents/${doc.id}/view`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 px-2 py-1 text-xs text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xs transition-colors"

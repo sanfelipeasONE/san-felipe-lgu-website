@@ -25,7 +25,7 @@ export const ASSETS = {
   },
   officials: {
     mayor: {
-      src: "/images/Hon. Reinhard E. Jeresano.jpg",
+      src: "/images/new_image_mayor1.JPG",
       alt: "Hon. Reinhard E. Jeresano, Municipal Mayor",
       provenance: ASSET_PROVENANCE.VERIFIED_CLIENT_ASSET,
     },

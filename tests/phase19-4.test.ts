@@ -830,14 +830,18 @@ async function runPhase194TestSuite() {
     );
 
     // A. Initial valid image upload
+    const testCloud =
+      process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_CLOUD_NAME !== "YOUR_CLOUD_NAME"
+        ? process.env.CLOUDINARY_CLOUD_NAME
+        : "san-felipe";
     const bpBody = "<p>Comprehensive San Felipe Business Licensing Guidelines 2026.</p>";
     const bpInit = await updateServicePage(callerSuperAdmin, "business-permits", {
       title: "Business Permits & Licensing",
       description: "Official guidelines for commercial operations",
       body: bpBody,
-      featuredImageUrl: "https://res.cloudinary.com/san-felipe/image/upload/v1/services/business-permits/2026/bp-cover-initial.jpg",
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/services/business-permits/2026/bp-cover-initial.jpg`,
       featuredImageAlt: "Business Permits Initial Cover Photo",
-      featuredImagePublicId: "services/business-permits/2026/bp-cover-initial",
+      featuredImagePublicId: "san-felipe-lgu/services/business-permits/2026/bp-cover-initial",
       featuredImageWidth: 1200,
       featuredImageHeight: 630,
       featuredImageFormat: "jpg",
@@ -846,7 +850,7 @@ async function runPhase194TestSuite() {
     assert(
       Boolean(
         bpInit &&
-        bpInit.featuredImagePublicId === "services/business-permits/2026/bp-cover-initial" &&
+        bpInit.featuredImagePublicId === "san-felipe-lgu/services/business-permits/2026/bp-cover-initial" &&
         bpInit.featuredImageUrl?.includes("bp-cover-initial")
       ),
       "Business Permits [A]: Initial valid image upload persists metadata on ServicePage"
@@ -879,12 +883,12 @@ async function runPhase194TestSuite() {
       title: "Business Permits & Licensing",
       body: bpBody,
       expectedUpdatedAt: bpInit!.updatedAt.toISOString(),
-      featuredImageUrl: "https://res.cloudinary.com/san-felipe/image/upload/v1/services/business-permits/2026/bp-cover-v2.jpg",
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/services/business-permits/2026/bp-cover-v2.jpg`,
       featuredImageAlt: "Business Permits V2 Cover",
-      featuredImagePublicId: "services/business-permits/2026/bp-cover-v2",
+      featuredImagePublicId: "san-felipe-lgu/services/business-permits/2026/bp-cover-v2",
     });
     assert(
-      Boolean(bpReplaced && bpReplaced.featuredImagePublicId === "services/business-permits/2026/bp-cover-v2"),
+      Boolean(bpReplaced && bpReplaced.featuredImagePublicId === "san-felipe-lgu/services/business-permits/2026/bp-cover-v2"),
       "Business Permits [D]: Replacement succeeds, new asset persists, old asset cleanup attempted afterward"
     );
 
@@ -896,9 +900,9 @@ async function runPhase194TestSuite() {
         title: "Business Permits Stale Mutator",
         body: bpBody,
         expectedUpdatedAt: bpInit!.updatedAt.toISOString(), // Stale token!
-        featuredImageUrl: "https://res.cloudinary.com/san-felipe/image/upload/v1/services/business-permits/2026/bp-cover-orphan.jpg",
+        featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/services/business-permits/2026/bp-cover-orphan.jpg`,
         featuredImageAlt: "Business Permits Orphan Cover",
-        featuredImagePublicId: "services/business-permits/2026/bp-cover-orphan",
+        featuredImagePublicId: "san-felipe-lgu/services/business-permits/2026/bp-cover-orphan",
       });
     } catch (e: unknown) {
       if (e instanceof ServiceError && e.statusCode === 409) {
@@ -908,7 +912,7 @@ async function runPhase194TestSuite() {
     const bpAfterFailedUpdate = await getAdminServicePage(callerSuperAdmin, "business-permits");
     assert(
       bpDbFailureCaught &&
-      bpAfterFailedUpdate.featuredImagePublicId === "services/business-permits/2026/bp-cover-v2",
+      bpAfterFailedUpdate.featuredImagePublicId === "san-felipe-lgu/services/business-permits/2026/bp-cover-v2",
       "Business Permits [E]: DB failure after upload cleans up new orphan asset, preserves old asset and DB metadata"
     );
 
@@ -995,15 +999,15 @@ async function runPhase194TestSuite() {
       salaryGrade: "11",
       monthlySalary: "27000",
       description: "<p>Responsible for municipal physical planning.</p>",
-      featuredImageUrl: "https://res.cloudinary.com/san-felipe/image/upload/v1/jobs/2026/test-job-cover-a.jpg",
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/jobs/2026/test-job-cover-a.jpg`,
       featuredImageAlt: "Planning Office Vacancy Initial Cover",
-      featuredImagePublicId: "jobs/2026/test-job-cover-a",
+      featuredImagePublicId: "san-felipe-lgu/jobs/2026/test-job-cover-a",
     });
     createdJobIds.push(jobA.id);
     assert(
       Boolean(
         jobA &&
-        jobA.featuredImagePublicId === "jobs/2026/test-job-cover-a" &&
+        jobA.featuredImagePublicId === "san-felipe-lgu/jobs/2026/test-job-cover-a" &&
         jobA.featuredImageUrl?.includes("test-job-cover-a")
       ),
       "Job Opportunities [A]: Initial valid image upload persists metadata on JobOpportunity"
@@ -1037,12 +1041,12 @@ async function runPhase194TestSuite() {
       employmentType: "PERMANENT",
       officeId: testOfficeA.id,
       expectedUpdatedAt: jobA.updatedAt.toISOString(),
-      featuredImageUrl: "https://res.cloudinary.com/san-felipe/image/upload/v1/jobs/2026/test-job-cover-v2.jpg",
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/jobs/2026/test-job-cover-v2.jpg`,
       featuredImageAlt: "Planning Office Vacancy V2 Cover",
-      featuredImagePublicId: "jobs/2026/test-job-cover-v2",
+      featuredImagePublicId: "san-felipe-lgu/jobs/2026/test-job-cover-v2",
     });
     assert(
-      jobReplaced.featuredImagePublicId === "jobs/2026/test-job-cover-v2",
+      jobReplaced.featuredImagePublicId === "san-felipe-lgu/jobs/2026/test-job-cover-v2",
       "Job Opportunities [D]: Replacement succeeds, new asset persists, old asset cleanup attempted afterward"
     );
 
@@ -1055,9 +1059,9 @@ async function runPhase194TestSuite() {
         employmentType: "PERMANENT",
         officeId: testOfficeA.id,
         expectedUpdatedAt: jobA.updatedAt.toISOString(), // Stale token!
-        featuredImageUrl: "https://res.cloudinary.com/san-felipe/image/upload/v1/jobs/2026/test-job-cover-orphan.jpg",
+        featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/jobs/2026/test-job-cover-orphan.jpg`,
         featuredImageAlt: "Job Orphan Cover",
-        featuredImagePublicId: "jobs/2026/test-job-cover-orphan",
+        featuredImagePublicId: "san-felipe-lgu/jobs/2026/test-job-cover-orphan",
       });
     } catch (e: unknown) {
       if (e instanceof JobError && e.statusCode === 409) {
@@ -1067,7 +1071,7 @@ async function runPhase194TestSuite() {
     const jobAfterFailedUpdate = await prisma.jobOpportunity.findUniqueOrThrow({ where: { id: jobA.id } });
     assert(
       jobDbFailureCaught &&
-      jobAfterFailedUpdate.featuredImagePublicId === "jobs/2026/test-job-cover-v2",
+      jobAfterFailedUpdate.featuredImagePublicId === "san-felipe-lgu/jobs/2026/test-job-cover-v2",
       "Job Opportunities [E]: DB failure after upload cleans up new orphan asset, preserves old asset and DB metadata"
     );
 

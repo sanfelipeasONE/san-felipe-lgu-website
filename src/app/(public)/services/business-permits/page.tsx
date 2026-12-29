@@ -5,7 +5,6 @@ import { Container } from "@/components/layout/container";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { BusinessPermitsView } from "@/components/services/business-permits-view";
 import { getPublishedServicePage } from "@/server/services/service";
-import { getDocumentDownloadUrl } from "@/server/media/cloudinary-documents";
 import { formatBytes } from "@/lib/validation/documents";
 import {
   Building2,
@@ -179,7 +178,7 @@ export default async function BusinessPermitsPage() {
 
                         <div className="flex items-center gap-2 pt-2 sm:pt-0">
                           <a
-                            href={publishedPage.attachmentDocument.storageUrl}
+                            href={`/documents/${publishedPage.attachmentDocument.id}/view`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white border border-gray-300 hover:border-burgundy-800 text-gov-charcoal hover:text-burgundy-800 text-xs font-semibold rounded-xs transition-colors shadow-2xs"
@@ -188,10 +187,7 @@ export default async function BusinessPermitsPage() {
                             <span>Open PDF</span>
                           </a>
                           <a
-                            href={getDocumentDownloadUrl(
-                              publishedPage.attachmentDocument.storagePublicId,
-                              publishedPage.attachmentDocument.originalFilename
-                            )}
+                            href={`/documents/${publishedPage.attachmentDocument.id}/download`}
                             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-burgundy-800 hover:bg-burgundy-900 text-white text-xs font-semibold rounded-xs transition-colors shadow-2xs"
                           >
                             <Download className="w-3.5 h-3.5" />

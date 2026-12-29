@@ -206,7 +206,7 @@ async function runPhase31TourismTestSuite() {
     assert(!badPasswordMatches, "2.2 Invalid password correctly rejected");
 
     const tourismPermissions = dbTourismUser.role.permissions.map((rp) => rp.permission.code);
-    assert(tourismPermissions.length === 6, "2.3 Exactly 6 permissions assigned to Tourism role");
+    assert(tourismPermissions.length === 12, "2.3 Exactly 12 permissions assigned to Tourism role (6 tourism + 6 posts)");
     for (const code of TOURISM_PERMISSIONS) {
       assert(tourismPermissions.includes(code), `2.4 Holds canonical permission ${code}`);
     }
@@ -240,7 +240,8 @@ async function runPhase31TourismTestSuite() {
 
     assert(visibleItemIds.includes("dashboard"), "3.1 Dashboard link is visible");
     assert(visibleItemIds.includes("tourism"), "3.2 Tourism link is visible");
-    assert(!visibleItemIds.includes("news"), "3.3 News link is hidden from Tourism user");
+    assert(visibleItemIds.includes("news"), "3.3 News & Advisories link is visible to Tourism user");
+    assert(!visibleItemIds.includes("gad-corner"), "3.3b GAD Corner link is hidden from Tourism user");
     assert(!visibleItemIds.includes("documents"), "3.4 Documents link is hidden from Tourism user");
     assert(!visibleItemIds.includes("services"), "3.5 Services link is hidden from Tourism user");
     assert(!visibleItemIds.includes("job-opportunities"), "3.6 Jobs link is hidden from Tourism user");
@@ -271,6 +272,10 @@ async function runPhase31TourismTestSuite() {
     // -------------------------------------------------------------------------
     console.log("\n[TEST 5] Full Tourism Lifecycle (Create, Edit, Publish, Archive, Delete)...");
     // Create draft
+    const testCloud =
+      process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_CLOUD_NAME !== "YOUR_CLOUD_NAME"
+        ? process.env.CLOUDINARY_CLOUD_NAME
+        : "san-felipe";
     const testTitle = `Liwliwa Beach Haven ${Date.now()}`;
     const newEntry = await createTourismEntry(tourismSessionUser, {
       title: testTitle,
@@ -280,8 +285,8 @@ async function runPhase31TourismTestSuite() {
       location: "Sitio Liwliwa, Barangay Santo Niño",
       contactNumber: "+63 912 345 6789",
       operatingHours: "Open Daily 6:00 AM - 10:00 PM",
-      featuredImageUrl: "https://res.cloudinary.com/san-felipe/image/upload/v1/tourism/liwliwa-beach.jpg",
-      featuredImagePublicId: "tourism/liwliwa-beach",
+      featuredImageUrl: `https://res.cloudinary.com/${testCloud}/image/upload/v1/san-felipe-lgu/tourism/2026/liwliwa-beach.jpg`,
+      featuredImagePublicId: "san-felipe-lgu/tourism/2026/liwliwa-beach",
       featuredImageAlt: "Liwliwa beach shoreline at sunset",
     });
     cleanupEntryIds.push(newEntry.id);
@@ -382,9 +387,9 @@ async function runPhase31TourismTestSuite() {
     const hasSettingsPerm = hasPermission(tourismSessionUser, PERMISSIONS.SETTINGS_MANAGE);
     assert(!hasSettingsPerm, "6.5 Tourism user lacks settings.manage permission");
 
-    // 6.6 Cannot access News, Documents, Jobs, Services
-    assert(!hasPermission(tourismSessionUser, PERMISSIONS.POSTS_CREATE), "6.6.1 Lacks posts.create");
-    assert(!hasPermission(tourismSessionUser, PERMISSIONS.POSTS_VIEW), "6.6.2 Lacks posts.view");
+    // 6.6 Has approved News permissions, but cannot access Documents, Jobs, Services
+    assert(hasPermission(tourismSessionUser, PERMISSIONS.POSTS_CREATE), "6.6.1 Holds approved posts.create");
+    assert(hasPermission(tourismSessionUser, PERMISSIONS.POSTS_VIEW), "6.6.2 Holds approved posts.view");
     assert(!hasPermission(tourismSessionUser, PERMISSIONS.DOCUMENTS_CREATE), "6.6.3 Lacks documents.create");
     assert(!hasPermission(tourismSessionUser, PERMISSIONS.DOCUMENTS_VIEW), "6.6.4 Lacks documents.view");
     assert(!hasPermission(tourismSessionUser, PERMISSIONS.JOBS_CREATE), "6.6.5 Lacks jobs.create");
@@ -489,25 +494,25 @@ async function runPhase31TourismTestSuite() {
     // -------------------------------------------------------------------------
     console.log("\n[TEST 10] Enforcing strict server-side boundary against Tourism role permission expansion...");
 
-    // 10.1: Super Admin attempting to assign non-tourism permissions (e.g. posts.create) throws RoleError (400)
-    let assignPostsCreateFailed = false;
-    let assignPostsCreateMessage = "";
+    // 10.1: Super Admin attempting to assign unauthorized permissions (e.g. documents.create) throws RoleError (400)
+    let assignDocsCreateFailed = false;
+    let assignDocsCreateMessage = "";
     try {
       await updateRolePermissions(superAdminUser, tourismRole.id, [
-        PERMISSIONS.POSTS_CREATE,
+        PERMISSIONS.DOCUMENTS_CREATE,
         ...TOURISM_PERMISSIONS,
       ]);
     } catch (err) {
       if (err instanceof RoleError) {
-        assignPostsCreateFailed = true;
-        assignPostsCreateMessage = err.message;
+        assignDocsCreateFailed = true;
+        assignDocsCreateMessage = err.message;
       }
     }
-    assert(assignPostsCreateFailed, "10.1 Super Admin rejected from assigning posts.create to Tourism role (RoleError 400)");
+    assert(assignDocsCreateFailed, "10.1 Super Admin rejected from assigning documents.create to Tourism role (RoleError 400)");
     assert(
-      assignPostsCreateMessage.includes("strictly restricted to municipal tourism permissions") &&
-      assignPostsCreateMessage.includes("posts.create"),
-      "10.2 Error message explicitly identifies non-tourism permissions"
+      assignDocsCreateMessage.includes("strictly restricted to municipal tourism and news permissions") &&
+      assignDocsCreateMessage.includes("documents.create"),
+      "10.2 Error message explicitly identifies unauthorized permissions"
     );
 
     // 10.3: Super Admin attempting to assign administrative permissions (e.g. users.view) throws RoleError (400)
@@ -576,7 +581,7 @@ async function runPhase31TourismTestSuite() {
       );
       assert(
         postCodes.length === TOURISM_PERMISSIONS.length,
-        "10.5.3 Exactly 6 canonical tourism permissions remain after self-healing"
+        "10.5.3 Exactly 12 canonical tourism & news permissions remain after self-healing"
       );
       for (const code of TOURISM_PERMISSIONS) {
         assert(postCodes.includes(code), `10.5.4 Role holds canonical permission ${code}`);

@@ -176,7 +176,6 @@ export async function uploadCharterPdfAction(
     documentId: string;
     title: string;
     originalFilename: string;
-    storageUrl: string;
     downloadUrl: string;
     bytes: number;
     servicePageUpdatedAt?: string;
@@ -223,7 +222,6 @@ export async function uploadCharterPdfAction(
         documentId: doc.id,
         title: doc.title,
         originalFilename: doc.originalFilename,
-        storageUrl: doc.storageUrl,
         downloadUrl: doc.downloadUrl,
         bytes: doc.bytes,
         servicePageUpdatedAt: doc.servicePageUpdatedAt,
@@ -393,7 +391,6 @@ export async function uploadServiceAttachmentAction(
     documentId: string;
     title: string;
     originalFilename: string;
-    storageUrl: string;
     downloadUrl: string;
     bytes: number;
     purpose: string;
@@ -440,7 +437,6 @@ export async function uploadServiceAttachmentAction(
         documentId: doc.id,
         title: doc.title,
         originalFilename: doc.originalFilename,
-        storageUrl: doc.storageUrl,
         downloadUrl: doc.downloadUrl,
         bytes: doc.bytes,
         purpose: doc.purpose,

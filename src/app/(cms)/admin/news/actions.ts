@@ -36,6 +36,12 @@ export async function createNewsAction(
     const user = await requireUser();
     const effectiveInput = { ...rawInput };
     if (returnTo === "gad") {
+      if (user.role?.slug === "tourism-content-manager") {
+        return {
+          success: false,
+          error: "Access restricted: Tourism Content Manager is not authorized to manage GAD articles.",
+        };
+      }
       effectiveInput.category = "GENDER AND DEVELOPMENT (GAD)";
     }
     const parsed = newsDraftSchema.safeParse(effectiveInput);
@@ -74,6 +80,12 @@ export async function updateNewsAction(
     const user = await requireUser();
     const effectiveInput = { ...rawInput };
     if (returnTo === "gad") {
+      if (user.role?.slug === "tourism-content-manager") {
+        return {
+          success: false,
+          error: "Access restricted: Tourism Content Manager is not authorized to manage GAD articles.",
+        };
+      }
       effectiveInput.category = "GENDER AND DEVELOPMENT (GAD)";
     }
     const parsed = newsDraftSchema.safeParse(effectiveInput);

@@ -39,6 +39,12 @@ export const TOURISM_PERMISSIONS = [
   PERMISSIONS.TOURISM_PUBLISH,
   PERMISSIONS.TOURISM_ARCHIVE,
   PERMISSIONS.TOURISM_DELETE,
+  PERMISSIONS.POSTS_VIEW,
+  PERMISSIONS.POSTS_CREATE,
+  PERMISSIONS.POSTS_UPDATE,
+  PERMISSIONS.POSTS_PUBLISH,
+  PERMISSIONS.POSTS_ARCHIVE,
+  PERMISSIONS.POSTS_DELETE,
 ] as const;
 
 export const SB_ADMIN_ROLE_SLUG = "sangguniang-bayan-admin";
@@ -300,14 +306,14 @@ export async function updateRolePermissions(
     }
   }
 
-  // Enforce Tourism role strict domain boundary: cannot receive non-tourism permissions (Phase 31.1)
+  // Enforce Tourism role strict domain boundary: only approved tourism.* and posts.* permissions
   if (role.slug === TOURISM_ROLE_SLUG) {
     const invalidCodes = permissionCodes.filter(
       (code) => !(TOURISM_PERMISSIONS as readonly string[]).includes(code)
     );
     if (invalidCodes.length > 0) {
       throw new RoleError(
-        `The Tourism Content Manager role is strictly restricted to municipal tourism permissions. The following non-tourism permissions cannot be assigned: ${invalidCodes.join(", ")}`,
+        `The Tourism Content Manager role is strictly restricted to municipal tourism and news permissions. The following permissions cannot be assigned: ${invalidCodes.join(", ")}`,
         400
       );
     }
@@ -444,28 +450,34 @@ export async function ensureTourismRole() {
     },
   });
 
-  // Assign the exact 6 tourism permissions
+  // Assign the exact canonical tourism & news permissions, tracking whether any change occurred
+  let permissionsChanged = false;
   for (const code of TOURISM_PERMISSIONS) {
     const perm = await prisma.permission.findUnique({ where: { code } });
     if (perm) {
-      await prisma.rolePermission.upsert({
+      const existing = await prisma.rolePermission.findUnique({
         where: {
           roleId_permissionId: {
             roleId: role.id,
             permissionId: perm.id,
           },
         },
-        update: {},
-        create: {
-          roleId: role.id,
-          permissionId: perm.id,
-        },
+        select: { id: true },
       });
+      if (!existing) {
+        await prisma.rolePermission.create({
+          data: {
+            roleId: role.id,
+            permissionId: perm.id,
+          },
+        });
+        permissionsChanged = true;
+      }
     }
   }
 
   // Ensure runtime initialization cannot leave the role with unauthorized permissions (Phase 31.1)
-  await prisma.rolePermission.deleteMany({
+  const pruned = await prisma.rolePermission.deleteMany({
     where: {
       roleId: role.id,
       permission: {
@@ -473,6 +485,14 @@ export async function ensureTourismRole() {
       },
     },
   });
+  if (pruned.count > 0) {
+    permissionsChanged = true;
+  }
+
+  // Revoke active sessions for Tourism role users only when permissions actually changed
+  if (permissionsChanged) {
+    await revokeRoleSessions(role.id);
+  }
 
   return role;
 }

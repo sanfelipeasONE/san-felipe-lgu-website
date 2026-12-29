@@ -6,7 +6,10 @@ import { AUDIT_ACTIONS } from "@/server/audit/constants";
 import { logAuditEvent } from "@/server/audit/service";
 import { sanitizeTourismHtml } from "@/server/tourism/sanitize";
 import { generateUniqueTourismSlug } from "@/server/tourism/slug";
-import { deleteCloudinaryAsset } from "@/server/media/cloudinary";
+import {
+  validateModuleImageInput,
+  safeDeleteModuleImageAsset,
+} from "@/server/media/image-guard";
 import {
   validateTourismForPublish,
   type TourismDraftInput,
@@ -152,6 +155,15 @@ export async function createTourismEntry(
     throw new TourismError("Missing required permission: tourism.create", 403);
   }
 
+  const imageValidation = validateModuleImageInput({
+    module: "tourism",
+    publicId: input.featuredImagePublicId,
+    url: input.featuredImageUrl,
+  });
+  if (!imageValidation.valid) {
+    throw new TourismError(imageValidation.error || "Invalid featured image metadata.", 400);
+  }
+
   const slug = await generateUniqueTourismSlug(input.title);
   const cleanBody = sanitizeTourismHtml(input.body);
 
@@ -227,6 +239,17 @@ export async function updateTourismEntry(
     );
   }
 
+  const imageValidation = validateModuleImageInput({
+    module: "tourism",
+    publicId: input.featuredImagePublicId,
+    url: input.featuredImageUrl,
+    existingPublicId: existing.featuredImagePublicId,
+    existingUrl: existing.featuredImageUrl,
+  });
+  if (!imageValidation.valid) {
+    throw new TourismError(imageValidation.error || "Invalid featured image metadata.", 400);
+  }
+
   // Preserve slug if already published; if in draft and title changed, regenerate slug
   let slug = existing.slug;
   if (existing.status === "DRAFT" && input.title.trim() !== existing.title) {
@@ -265,7 +288,7 @@ export async function updateTourismEntry(
     });
   } catch (dbErr) {
     if (newImagePublicId && oldImagePublicId !== newImagePublicId) {
-      deleteCloudinaryAsset(newImagePublicId).catch((cleanupErr) => {
+      safeDeleteModuleImageAsset(newImagePublicId, "tourism").catch((cleanupErr) => {
         console.error("[CLOUDINARY] Failed to clean up newly uploaded orphan image on DB error:", cleanupErr);
       });
     }
@@ -273,8 +296,8 @@ export async function updateTourismEntry(
   }
 
   // Safe image replacement: remove old Cloudinary asset only after database update succeeds
-  if (oldImagePublicId && newImagePublicId && oldImagePublicId !== newImagePublicId) {
-    deleteCloudinaryAsset(oldImagePublicId).catch((err) => {
+  if (oldImagePublicId && oldImagePublicId !== newImagePublicId) {
+    safeDeleteModuleImageAsset(oldImagePublicId, "tourism").catch((err) => {
       console.error("[CLOUDINARY] Failed to clean up replaced tourism asset:", err);
     });
   }
@@ -461,7 +484,7 @@ export async function deleteTourismEntry(
   });
 
   if (imagePublicId) {
-    deleteCloudinaryAsset(imagePublicId).catch((err) => {
+    safeDeleteModuleImageAsset(imagePublicId, "tourism").catch((err) => {
       console.error("[CLOUDINARY] Failed to clean up deleted tourism image:", err);
     });
   }
@@ -515,7 +538,7 @@ export async function removeTourismFeaturedImage(user: SessionUser, id: string) 
   });
 
   if (oldPublicId) {
-    deleteCloudinaryAsset(oldPublicId).catch((err) => {
+    safeDeleteModuleImageAsset(oldPublicId, "tourism").catch((err) => {
       console.error("[CLOUDINARY] Failed to clean up removed tourism image:", err);
     });
   }

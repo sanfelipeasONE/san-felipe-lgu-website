@@ -72,14 +72,29 @@ export function RolePermissionForm({ role, catalog }: RolePermissionFormProps) {
   const isSbAdminRole = role.slug === "sangguniang-bayan-admin";
   const isPesoAdminRole = role.slug === "peso-admin";
 
+  const TOURISM_ALLOWED_CODES = new Set([
+    "tourism.view",
+    "tourism.create",
+    "tourism.update",
+    "tourism.publish",
+    "tourism.archive",
+    "tourism.delete",
+    "posts.view",
+    "posts.create",
+    "posts.update",
+    "posts.publish",
+    "posts.archive",
+    "posts.delete",
+  ]);
+
   const togglePermission = (code: string) => {
     if (isSystemAdminRole && CRITICAL_SYSTEM_PERMISSIONS.has(code)) {
       // Cannot uncheck critical permissions on the system admin role
       return;
     }
 
-    if (isTourismRole && !code.startsWith("tourism.")) {
-      // Cannot assign non-tourism permissions to the Tourism Content Manager role
+    if (isTourismRole && !TOURISM_ALLOWED_CODES.has(code)) {
+      // Cannot assign permissions outside approved tourism and news permissions
       return;
     }
 
@@ -105,19 +120,19 @@ export function RolePermissionForm({ role, catalog }: RolePermissionFormProps) {
   };
 
   const handleSelectAllModule = (moduleItems: PermissionCatalogItem[]) => {
-    if (
-      isTourismRole &&
-      (moduleItems[0]?.module !== "tourism" ||
-        !moduleItems.some((m) => m.code.startsWith("tourism.")))
-    ) {
+    const allowedModuleItems = isTourismRole
+      ? moduleItems.filter((m) => TOURISM_ALLOWED_CODES.has(m.code))
+      : moduleItems;
+
+    if (isTourismRole && allowedModuleItems.length === 0) {
       return;
     }
 
     setSelectedCodes((prev) => {
       const next = new Set(prev);
-      const allSelected = moduleItems.every((item) => next.has(item.code));
+      const allSelected = allowedModuleItems.every((item) => next.has(item.code));
       if (allSelected) {
-        for (const item of moduleItems) {
+        for (const item of allowedModuleItems) {
           if (!isSystemAdminRole || !CRITICAL_SYSTEM_PERMISSIONS.has(item.code)) {
             next.delete(item.code);
           }
@@ -314,7 +329,8 @@ export function RolePermissionForm({ role, catalog }: RolePermissionFormProps) {
           <div className="p-6 space-y-6">
             {Array.from(modules.entries()).map(([moduleName, items]) => {
               const allChecked = items.every((i) => selectedCodes.has(i.code));
-              const isNonTourismModuleLocked = isTourismRole && moduleName !== "tourism";
+              const isNonTourismModuleLocked =
+                isTourismRole && !items.some((i) => TOURISM_ALLOWED_CODES.has(i.code));
               return (
                 <div key={moduleName} className="border border-slate-200 rounded-lg overflow-hidden">
                   <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
@@ -341,7 +357,7 @@ export function RolePermissionForm({ role, catalog }: RolePermissionFormProps) {
                       const isChecked = selectedCodes.has(perm.code);
                       const isLocked =
                         (isSystemAdminRole && CRITICAL_SYSTEM_PERMISSIONS.has(perm.code)) ||
-                        (isTourismRole && !perm.code.startsWith("tourism."));
+                        (isTourismRole && !TOURISM_ALLOWED_CODES.has(perm.code));
 
                       return (
                         <label

@@ -143,7 +143,7 @@ export function UserForm({
     defaultValues: {
       name: initialData?.name ?? "",
       email: initialData?.email ?? "",
-      roleId: initialData?.roleId ?? roles[0]?.id ?? "",
+      roleId: mode === "create" ? "" : (initialData?.roleId ?? roles[0]?.id ?? ""),
       officeId: initialData?.officeId ?? "",
       status: initialData?.status ?? "ACTIVE",
       ...(mode === "create" ? { password: "" } : {}),
@@ -152,7 +152,7 @@ export function UserForm({
   });
 
   const [selectedRoleId, setSelectedRoleId] = React.useState<string>(
-    initialData?.roleId ?? roles[0]?.id ?? ""
+    mode === "create" ? "" : (initialData?.roleId ?? roles[0]?.id ?? "")
   );
   void offices;
   const selectedRole = roles.find((r) => r.id === selectedRoleId);
@@ -164,9 +164,18 @@ export function UserForm({
   const onSubmit = async (data: UserFormData) => {
     setServerError(null);
 
+    const effectiveRoleId = (data.roleId || selectedRoleId || "").trim();
+
+    // Safeguard: Require explicit role selection when creating an account (never silently default to Super Admin)
+    if (mode === "create" && isSystemScoped && !effectiveRoleId) {
+      setServerError("Please select an account role before creating the account.");
+      return;
+    }
+
     // Role-aware validation: Office-scoped roles require an assigned municipal office
     if (
       isSystemScoped &&
+      selectedRole &&
       !isSelectedRoleSystem &&
       !isSelectedRoleTourism &&
       !isSelectedRoleSbAdmin &&
@@ -191,7 +200,7 @@ export function UserForm({
           name: data.name,
           email: data.email,
           password: data.password ?? "",
-          roleId: isSystemScoped ? (data.roleId || selectedRoleId) : undefined,
+          roleId: isSystemScoped ? effectiveRoleId : undefined,
           officeId: lockedOfficeId,
           status: "ACTIVE",
         };
@@ -429,14 +438,18 @@ export function UserForm({
                   <label htmlFor="accountRoleId" className="block text-xs font-medium text-slate-700 mb-1">
                     System Role {mode === "create" && <span className="text-rose-500">*</span>}
                   </label>
-                  {mode === "create" && roles.length > 1 ? (
+                  {mode === "create" && roles.length > 0 ? (
                     <select
                       id="accountRoleId"
                       {...register("roleId", {
+                        required: "Please select an account role.",
                         onChange: (e) => setSelectedRoleId(e.target.value),
                       })}
                       className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-burgundy-600/20 focus:border-burgundy-600 transition-colors bg-white font-medium"
                     >
+                      <option value="" disabled>
+                        Select an account role...
+                      </option>
                       {roles.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.name}{" "}
@@ -457,13 +470,15 @@ export function UserForm({
                     </div>
                   )}
                   <p className="text-[11px] text-slate-500 mt-1">
-                    {isSelectedRolePesoAdmin
-                      ? "Dedicated Job Opportunities management authority. Strictly restricted to the Job Opportunities CMS module."
-                      : isSelectedRoleSbAdmin
-                        ? "Dedicated Sangguniang Bayan Resolutions management authority. Strictly restricted to the Sangguniang Bayan Resolutions CMS module."
-                        : isSelectedRoleTourism
-                          ? "Dedicated editorial, publishing, and media custody for municipal tourism attractions, hospitality accommodations, cultural heritage, and local trade products. Restricted strictly to the Tourism CMS module."
-                          : "Full system authority across all 18 canonical municipal departments and modules."}
+                    {!selectedRole
+                      ? "Explicitly choose the intended role for this account. No administrative role is selected by default."
+                      : isSelectedRolePesoAdmin
+                        ? "Dedicated Job Opportunities management authority. Strictly restricted to the Job Opportunities CMS module."
+                        : isSelectedRoleSbAdmin
+                          ? "Dedicated Sangguniang Bayan Resolutions management authority. Strictly restricted to the Sangguniang Bayan Resolutions CMS module."
+                          : isSelectedRoleTourism
+                            ? "Dedicated editorial, publishing, and media custody for municipal tourism (attractions, resorts, culture, local products) and municipal News & Journal content."
+                            : "Full system authority across all 18 canonical municipal departments and modules."}
                   </p>
                 </div>
 
@@ -474,13 +489,15 @@ export function UserForm({
                   </label>
                   <div className="px-3.5 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium flex items-center justify-between gap-2">
                     <span className="truncate">
-                      {isSelectedRolePesoAdmin
-                        ? pesoOffice?.name || "Public Employment Service Office"
-                        : isSelectedRoleSbAdmin
-                          ? sangguniangBayanOffice?.name || "Office of the Sangguniang Bayan"
-                          : isSelectedRoleTourism
-                            ? "Municipal Tourism Scope"
-                            : "Municipal-wide (System Scope)"}
+                      {!selectedRole
+                        ? "Select a role to view assigned scope"
+                        : isSelectedRolePesoAdmin
+                          ? pesoOffice?.name || "Public Employment Service Office"
+                          : isSelectedRoleSbAdmin
+                            ? sangguniangBayanOffice?.name || "Office of the Sangguniang Bayan"
+                            : isSelectedRoleTourism
+                              ? "Municipal Tourism Scope"
+                              : "Municipal-wide (System Scope)"}
                     </span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold border border-slate-200 shrink-0">
                       {isSelectedRolePesoAdmin

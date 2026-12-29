@@ -13,8 +13,11 @@ import {
   type JobOpportunityInput,
 } from "@/lib/validation/jobs";
 import { sanitizeArticleHtml } from "@/server/news/sanitize";
-import { getDocumentDownloadUrl } from "@/server/media/cloudinary-documents";
 import { deleteCloudinaryAsset } from "@/server/media/cloudinary";
+import {
+  validateModuleImageInput,
+  safeDeleteModuleImageAsset,
+} from "@/server/media/image-guard";
 import type { SessionUser } from "@/server/auth/session";
 import type { Prisma, JobOpportunityStatus } from "@prisma/client";
 
@@ -333,6 +336,15 @@ export async function createJobOpportunity(
     ? EMPLOYMENT_CLASSIFICATION_LABELS[classification]
     : sanitizePlainText(input.employmentType);
 
+  const imageValidation = validateModuleImageInput({
+    module: "jobs",
+    publicId: input.featuredImagePublicId,
+    url: input.featuredImageUrl,
+  });
+  if (!imageValidation.valid) {
+    throw new JobError(imageValidation.error || "Invalid featured image metadata.", 400);
+  }
+
   const postingDate = input.postingDate && input.postingDate.trim()
     ? new Date(input.postingDate)
     : null;
@@ -380,7 +392,7 @@ export async function createJobOpportunity(
     });
   } catch (error) {
     if (input.featuredImagePublicId) {
-      deleteCloudinaryAsset(input.featuredImagePublicId).catch((err) => {
+      safeDeleteModuleImageAsset(input.featuredImagePublicId, "jobs").catch((err) => {
         console.error("[CLOUDINARY] Failed to clean up orphaned new asset after DB error:", err);
       });
     }
@@ -406,17 +418,7 @@ async function cleanupUnusedJobImage(
   publicId: string | null | undefined,
   deleteAsset: (id: string) => Promise<boolean> = deleteCloudinaryAsset
 ): Promise<void> {
-  if (!publicId) return;
-  try {
-    const remainingRefs = await prisma.jobOpportunity.count({
-      where: { featuredImagePublicId: publicId },
-    });
-    if (remainingRefs === 0) {
-      await deleteAsset(publicId);
-    }
-  } catch (err) {
-    console.error("[CLOUDINARY] Failed to clean up unused job image asset:", publicId, err);
-  }
+  await safeDeleteModuleImageAsset(publicId, "jobs", deleteAsset);
 }
 
 /**
@@ -498,6 +500,17 @@ export async function updateJobOpportunity(
     ? new Date(input.closingDate)
     : null;
 
+  const imageValidation = validateModuleImageInput({
+    module: "jobs",
+    publicId: input.featuredImagePublicId,
+    url: input.featuredImageUrl,
+    existingPublicId: existing.featuredImagePublicId,
+    existingUrl: existing.featuredImageUrl,
+  });
+  if (!imageValidation.valid) {
+    throw new JobError(imageValidation.error || "Invalid featured image metadata.", 400);
+  }
+
   // Structured employment classification & employer name (Phase 33)
   const hasClassificationUpdate = input.employmentClassification !== undefined;
   const nextClassification = hasClassificationUpdate
@@ -578,7 +591,7 @@ export async function updateJobOpportunity(
       input.featuredImagePublicId &&
       input.featuredImagePublicId !== existing.featuredImagePublicId
     ) {
-      deleteCloudinaryAsset(input.featuredImagePublicId).catch((err) => {
+      safeDeleteModuleImageAsset(input.featuredImagePublicId, "jobs").catch((err) => {
         console.error("[CLOUDINARY] Failed to clean up orphaned new asset after DB error:", err);
       });
     }
@@ -1116,11 +1129,11 @@ export async function getPublishedJobOpportunities(filters?: {
     closingDate: job.closingDate
       ? job.closingDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
       : "Open Until Filled",
-    // Invariant: Only expose download URL if the attached document is currently PUBLISHED.
+    // Invariant: Only expose managed download route if the attached document is currently PUBLISHED.
     // If an attachment is in DRAFT or was later ARCHIVED, hide the download URL dynamically.
     officialAttachmentUrl:
       job.attachmentDocument && job.attachmentDocument.status === "PUBLISHED"
-        ? getDocumentDownloadUrl(job.attachmentDocument.storagePublicId, job.attachmentDocument.originalFilename)
+        ? `/jobs/${job.id}/attachment/download`
         : undefined,
     featuredImageUrl: job.featuredImageUrl ?? undefined,
     featuredImageAlt: job.featuredImageAlt ?? undefined,

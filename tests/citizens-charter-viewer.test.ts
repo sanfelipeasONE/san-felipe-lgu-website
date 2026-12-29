@@ -123,6 +123,13 @@ async function runCitizensCharterViewerTests() {
     sessionId: "test-charter-session",
   };
 
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), {
+      status: 200,
+      headers: { "Content-Length": "8" },
+    })) as typeof fetch;
+
   try {
     // -------------------------------------------------------------------------
     // TEST 1: Published associated Charter Document: /documents/<id>/view succeeds
@@ -132,13 +139,17 @@ async function runCitizensCharterViewerTests() {
       new Request(`http://localhost/documents/${publishedCharterDoc.id}/view`),
       { params: Promise.resolve({ id: publishedCharterDoc.id }) }
     );
-    assert.strictEqual(viewRes.status, 307, "View route returns 307 Temporary Redirect");
+    assert.strictEqual(viewRes.status, 200, "View route streams 200 OK PDF");
     assert.strictEqual(
       viewRes.headers.get("location"),
-      publishedCharterDoc.storageUrl,
-      "View route redirects to the canonical storageUrl"
+      null,
+      "View route does not leak raw Cloudinary URL via redirect"
     );
-    console.log("  ✓ PASS: /documents/<id>/view succeeds with 307 redirect to Cloudinary asset\n");
+    assert(
+      (viewRes.headers.get("content-disposition") || "").startsWith("inline;"),
+      "View route serves inline Content-Disposition"
+    );
+    console.log("  ✓ PASS: /documents/<id>/view succeeds with 200 inline PDF stream\n");
 
     // -------------------------------------------------------------------------
     // TEST 2: Published associated Charter Document: /documents/<id>/download succeeds
@@ -148,13 +159,13 @@ async function runCitizensCharterViewerTests() {
       new Request(`http://localhost/documents/${publishedCharterDoc.id}/download`),
       { params: Promise.resolve({ id: publishedCharterDoc.id }) }
     );
-    assert.strictEqual(dlRes.status, 307, "Download route returns 307 Temporary Redirect");
-    const dlLocation = dlRes.headers.get("location") || "";
+    assert.strictEqual(dlRes.status, 200, "Download route streams 200 OK PDF");
+    const dlDisposition = dlRes.headers.get("content-disposition") || "";
     assert(
-      dlLocation.includes("attachment"),
-      `Download route location must include attachment flag (found: ${dlLocation})`
+      dlDisposition.startsWith("attachment;"),
+      `Download route Content-Disposition must be attachment (found: ${dlDisposition})`
     );
-    console.log("  ✓ PASS: /documents/<id>/download succeeds with 307 redirect to attachment URL\n");
+    console.log("  ✓ PASS: /documents/<id>/download succeeds with 200 attachment PDF stream\n");
 
     // -------------------------------------------------------------------------
     // TEST 3: DRAFT Document: public view denied/not found
@@ -537,6 +548,7 @@ async function runCitizensCharterViewerTests() {
     console.log("ALL 17 CITIZEN'S CHARTER PUBLIC VIEWER & PUBLICATION TESTS PASSED SUCCESSFULLY");
     console.log("=====================================================================");
   } finally {
+    globalThis.fetch = originalFetch;
     // Cleanup temporary test documents
     if (cleanupDocIds.length > 0) {
       await prisma.document.deleteMany({

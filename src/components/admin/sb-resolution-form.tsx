@@ -355,17 +355,19 @@ export function SbResolutionForm({
                   )}
                 </div>
               </div>
-              {initialData.status === "PUBLISHED" && (
-                <a
-                  href={`/resolutions/${initialData.id}/view`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-burgundy-700 hover:text-burgundy-900 shrink-0"
-                >
-                  <span>View Live PDF</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
+              <a
+                href={
+                  initialData.status === "PUBLISHED"
+                    ? `/resolutions/${initialData.id}/view`
+                    : `/api/admin/resolutions/${initialData.id}/view`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-burgundy-700 hover:text-burgundy-900 shrink-0"
+              >
+                <span>{initialData.status === "PUBLISHED" ? "View Live PDF" : "Preview PDF"}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           )}
 

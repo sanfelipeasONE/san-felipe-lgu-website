@@ -2,11 +2,15 @@ import "server-only";
 import { prisma } from "@/server/db/client";
 import { hasPermission, isSystemScoped, canAccessOffice } from "@/lib/authz/scope";
 import { PERMISSIONS } from "@/server/authz/permissions";
+import { TOURISM_ROLE_SLUG } from "@/server/roles/service";
 import { AUDIT_ACTIONS } from "@/server/audit/constants";
 import { logAuditEvent } from "@/server/audit/service";
 import { sanitizeArticleHtml } from "@/server/news/sanitize";
 import { generateUniqueSlug } from "@/server/news/slug";
-import { deleteCloudinaryAsset } from "@/server/media/cloudinary";
+import {
+  validateModuleImageInput,
+  safeDeleteModuleImageAsset,
+} from "@/server/media/image-guard";
 import { validateForPublish, type NewsDraftInput } from "@/lib/validation/news";
 import type { SessionUser } from "@/server/auth/session";
 import type { NewsStatus } from "@prisma/client";
@@ -16,6 +20,44 @@ export class NewsError extends Error {
     super(message);
     this.name = "NewsError";
   }
+}
+
+const GAD_NEWS_CATEGORY = "GENDER AND DEVELOPMENT (GAD)";
+
+function isGadNewsCategory(category?: string | null): boolean {
+  return (category ?? "").trim().toUpperCase() === GAD_NEWS_CATEGORY;
+}
+
+/**
+ * Narrowly defined municipal news scope for Tourism Content Manager:
+ * - Non-system scope (`isSystemScope === false`)
+ * - Municipal-wide (`officeId === null`)
+ * - Canonical `tourism-content-manager` role
+ *
+ * Restricted strictly to non-GAD municipal-wide (`officeId === null`) news records;
+ * office-bound records remain protected by `canAccessOffice()` and GAD articles
+ * remain restricted to Super Admin and authorized GAD roles.
+ */
+function isTourismNewsManager(user: SessionUser): boolean {
+  return (
+    !isSystemScoped(user) &&
+    user.officeId === null &&
+    user.role?.slug === TOURISM_ROLE_SLUG
+  );
+}
+
+function canAccessNewsArticle(
+  user: SessionUser,
+  articleOfficeId: string | null | undefined,
+  articleCategory?: string | null
+): boolean {
+  if (isSystemScoped(user)) {
+    return true;
+  }
+  if (isTourismNewsManager(user)) {
+    return articleOfficeId === null && !isGadNewsCategory(articleCategory);
+  }
+  return canAccessOffice(user, articleOfficeId);
 }
 
 export interface AdminNewsListQuery {
@@ -51,6 +93,16 @@ export async function getAdminNewsList(
     if (query.officeId && query.officeId !== "all") {
       where.officeId = query.officeId;
     }
+  } else if (isTourismNewsManager(user)) {
+    // Tourism Content Manager: strictly scoped to non-GAD municipal-wide news (officeId = null);
+    // forged query.officeId is ignored and GAD Corner articles are excluded.
+    if (query.category && isGadNewsCategory(query.category)) {
+      return { articles: [], total: 0, page: 1, pageSize, totalPages: 0 };
+    }
+    where.officeId = null;
+    where.NOT = {
+      category: { equals: GAD_NEWS_CATEGORY, mode: "insensitive" },
+    };
   } else {
     // OFFICE scope: strictly restricted to user's assigned office
     if (!user.officeId) {
@@ -163,7 +215,7 @@ export async function getAdminNewsById(user: SessionUser, id: string) {
     throw new NewsError("News article not found.", 404);
   }
 
-  if (!canAccessOffice(user, article.officeId)) {
+  if (!canAccessNewsArticle(user, article.officeId, article.category)) {
     throw new NewsError(
       "Access restricted: you do not hold authorization for this municipal office's content.",
       403
@@ -186,10 +238,18 @@ export async function createNewsArticle(
     throw new NewsError("Missing required permission: posts.create", 403);
   }
 
+  if (isTourismNewsManager(user) && isGadNewsCategory(input.category)) {
+    throw new NewsError(
+      "Access restricted: Tourism Content Manager is not authorized to create Gender and Development (GAD) articles.",
+      403
+    );
+  }
+
   let targetOfficeId: string | null = null;
 
-  if (isSystemScoped(user)) {
-    // SYSTEM scope: municipal-wide publication, officeId is null (client-submitted arbitrary office ignored)
+  if (isSystemScoped(user) || isTourismNewsManager(user)) {
+    // SYSTEM scope or Tourism Content Manager: municipal-wide publication, officeId is null
+    // (client-submitted arbitrary officeId is strictly ignored)
     targetOfficeId = null;
   } else {
     // OFFICE scope: derived strictly from authenticated user identity
@@ -204,6 +264,15 @@ export async function createNewsArticle(
       throw new NewsError("News articles can only be assigned to active municipal offices.", 400);
     }
     targetOfficeId = user.officeId;
+  }
+
+  const imageValidation = validateModuleImageInput({
+    module: "news",
+    publicId: input.featuredImagePublicId,
+    url: input.featuredImageUrl,
+  });
+  if (!imageValidation.valid) {
+    throw new NewsError(imageValidation.error || "Invalid featured image metadata.", 400);
   }
 
   const slug = await generateUniqueSlug(input.title);
@@ -274,8 +343,15 @@ export async function updateNewsArticle(
     throw new NewsError("News article not found.", 404);
   }
 
-  if (!canAccessOffice(user, existing.officeId)) {
+  if (!canAccessNewsArticle(user, existing.officeId, existing.category)) {
     throw new NewsError("Access restricted: you do not hold authorization for this office.", 403);
+  }
+
+  if (isTourismNewsManager(user) && isGadNewsCategory(input.category)) {
+    throw new NewsError(
+      "Access restricted: Tourism Content Manager is not authorized to assign the Gender and Development (GAD) category.",
+      403
+    );
   }
 
   // Concurrency check
@@ -287,6 +363,17 @@ export async function updateNewsArticle(
       "This article was modified by another user. Please refresh and review before saving your changes.",
       409
     );
+  }
+
+  const imageValidation = validateModuleImageInput({
+    module: "news",
+    publicId: input.featuredImagePublicId,
+    url: input.featuredImageUrl,
+    existingPublicId: existing.featuredImagePublicId,
+    existingUrl: existing.featuredImageUrl,
+  });
+  if (!imageValidation.valid) {
+    throw new NewsError(imageValidation.error || "Invalid featured image metadata.", 400);
   }
 
   // Preserve slug if already published, or update if draft
@@ -320,8 +407,9 @@ export async function updateNewsArticle(
   });
 
   // Safe image replacement: remove old Cloudinary asset only after DB update succeeds
-  if (oldImagePublicId && newImagePublicId && oldImagePublicId !== newImagePublicId) {
-    deleteCloudinaryAsset(oldImagePublicId).catch((err) => {
+  // and only if it belongs to the news module and has zero remaining references across all modules
+  if (oldImagePublicId && oldImagePublicId !== newImagePublicId) {
+    safeDeleteModuleImageAsset(oldImagePublicId, "news").catch((err) => {
       console.error("[CLOUDINARY] Failed to clean up replaced asset:", err);
     });
   }
@@ -367,7 +455,7 @@ export async function publishNewsArticle(
     throw new NewsError("News article not found.", 404);
   }
 
-  if (!canAccessOffice(user, existing.officeId)) {
+  if (!canAccessNewsArticle(user, existing.officeId, existing.category)) {
     throw new NewsError("Access restricted: you do not hold authorization for this office.", 403);
   }
 
@@ -459,7 +547,7 @@ export async function archiveNewsArticle(
     throw new NewsError("News article not found.", 404);
   }
 
-  if (!canAccessOffice(user, existing.officeId)) {
+  if (!canAccessNewsArticle(user, existing.officeId, existing.category)) {
     throw new NewsError("Access restricted: you do not hold authorization for this office.", 403);
   }
 
@@ -522,10 +610,8 @@ export async function deleteNewsArticle(
     throw new NewsError("News article not found.", 404);
   }
 
-  if (!isSystemScoped(user)) {
-    if (!user.officeId || existing.officeId !== user.officeId) {
-      throw new NewsError("Access restricted: you may only delete articles belonging to your assigned office.", 403);
-    }
+  if (!canAccessNewsArticle(user, existing.officeId, existing.category)) {
+    throw new NewsError("Access restricted: you may only delete articles belonging to your assigned scope.", 403);
   }
 
   if (
@@ -545,7 +631,7 @@ export async function deleteNewsArticle(
   });
 
   if (imagePublicId) {
-    deleteCloudinaryAsset(imagePublicId).catch((err) => {
+    safeDeleteModuleImageAsset(imagePublicId, "news").catch((err) => {
       console.error("[CLOUDINARY] Failed to clean up deleted news article image:", err);
     });
   }
@@ -583,7 +669,7 @@ export async function removeNewsFeaturedImage(user: SessionUser, id: string) {
     throw new NewsError("News article not found.", 404);
   }
 
-  if (!canAccessOffice(user, existing.officeId)) {
+  if (!canAccessNewsArticle(user, existing.officeId, existing.category)) {
     throw new NewsError("Access restricted: you do not hold authorization for this office.", 403);
   }
 
@@ -604,7 +690,7 @@ export async function removeNewsFeaturedImage(user: SessionUser, id: string) {
   });
 
   if (oldPublicId) {
-    deleteCloudinaryAsset(oldPublicId).catch((err) => {
+    safeDeleteModuleImageAsset(oldPublicId, "news").catch((err) => {
       console.error("[CLOUDINARY] Failed to clean up removed image:", err);
     });
   }
